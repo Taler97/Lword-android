@@ -35,6 +35,7 @@
 | 三选一 | `POST /srs/study/answer` |
 | 下一个 | `POST /srs/study/next` |
 | 词条详情 | `GET /words/{word_id}`、`GET /srs/state/{word_id}`、`GET /srs/notebook`（确认是否已收藏）、`POST /srs/notebook/add`、`DELETE /srs/notebook/{word_id}` |
+| 学习 detail 的收藏开关 | 同一套 `GET /srs/notebook` / `POST /srs/notebook/add` / `DELETE /srs/notebook/{word_id}`；不是学习接口，不改变 phase 或进度 |
 | 生词本 | `GET /srs/notebook`；每行 `GET /words/{word_id}` 补全；`DELETE /srs/notebook/{word_id}` |
 | 词书 | `GET /srs/books`、`POST /srs/books/{book_id}/join` |
 | 进度 | `GET /stats/today`、`GET /stats/learning/curve?days=30`、`GET /srs/streak`、`GET /srs/today`（分日卡） |
@@ -82,6 +83,8 @@
 
 StudyView 字段：`has_plan,plan_uid,local_date,timezone,planned_n,total_items,answered_count,closed,timing{answer_limit_ms,known_easy_before_ms,known_good_before_ms},current_head{word_id,phase:'answer'|'detail'}|null`。
 
+`phase=detail` 时显示的收藏开关走 [§4.3](#43-生词本与秒杀名单) 的生词本接口；它不增删 StudyView 字段，也不是 `enter` / `answer` / `next` 的请求参数。加入或移出生词本后不重发 `answer`，不本地改 `answered_count` 或 `closed`。状态机与失败处理见 [02 §7.1](02-study-flow.md)。
+
 严格请求：`word_uid` 为 `w_[0-9]{8}` 的字符串；`choice` 仅 `instant|unknown|known`；`elapsed_ms` 是 0..10000 的 JSON 整数（不是字符串/小数/布尔）；`operation_id` 是规范 UUID。**answer 不额外发送 rating、日期、hint 等；next 不发送 operation_id、elapsed_ms 等**。过渡旧字段（session_id、cursor、stage、remembered_count、degraded 等）不再存在。
 
 ### 4.2 词条、状态与词书
@@ -105,6 +108,11 @@ WordDetail 详情结构：`senses[{no,pos,zh,en}]`；`examples.by_sense` 是 `ma
 | `GET /srs/quick-known?page=&page_size=` | `{items:[{word_id,skipped_at,word}],page,page_size,total}`，page_size 1–100 默认 20；`word` 为 WordRef 或 null。WordRef=`{word_id,lemma,phonetic_uk,phonetic_us,pos,gloss_zh}`；不可达是 503/90002。 |
 
 生词本不调用任何学习接口，不改变 user_words / review_records / daily_draws。阅读批量收藏 `POST /read/articles/{uid}/notebook` 首版不使用。
+
+- **确认是否已收藏**：只在 detail 阶段进入时、或 add 结果不确定时发。不带 `source`（全部来源），从 `page=1` 起用 `page_size=100`，逐页取到已取得的 `items` 覆盖 `total` 或没有下一页为止；跨页按 `word_id` 去重后判断当前词是否出现。只看第一页或 `page_size=20` 的默认页不能得出「未收藏」。读失败=状态未知，界面显示「收藏状态暂时读不到」，不能当成未收藏。
+- **加入**：只发 `{word_id,source:'manual'}`，两字段必填、不传 `added_at`。成功 `data` 是该行 `{word_id,source,added_at}`，以它切换为「已在生词本」；不本地伪造时间。该写不是严格幂等：同一词重发会刷新 `added_at`、覆盖 source。只有明确没写入的错误才保留未收藏态；超时/响应丢失先重发 `GET` 确认，不能自动重发 POST。
+- **移出**：先确认，再 `DELETE /srs/notebook/{word_id}`；成功 `{word_id,removed:true}` 才切回未收藏。不存在或已删也返回成功，所以超时不确定时可以重试同一 DELETE；失败不误改界面。
+- 所有来源筛选都走同一个 `GET /srs/notebook?source=...`；页面缺省 `page_size=20`，切 source 回 `page=1` 并丢旧结果。`added_at` 是 UTC 时刻，按本地时间格式化；不能重发它。重新 add 会改 source，所以手动加入后来源是 `manual`。
 
 ## 5. 统计与阅读
 

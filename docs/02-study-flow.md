@@ -32,7 +32,7 @@
 | `has_plan=false` | 「今天还没有计划」+ 开始今日学习 | `enter` |
 | `has_plan=true, closed=false, current_head.phase=answer` | 答题卡 | 队首的 `answer` |
 | `has_plan=true, closed=false, current_head.phase=detail` | 词条详情 + 下一个 | 队首的 `next`（不带 operation_id） |
-| `closed=true` | 完成页 | 回今天 / 看秒杀名单；不再 answer/next |
+| `closed=true` | 完成页 | 回今天 / 去生词本 / 看秒杀名单；不再 answer/next |
 
 **前端不能从 `answered_count` 或 `answered_count+1` 自己推导 phase，不能跳过 current_head，不能因为本轮答完最后一个 answer 就提前进入完成页。** 收到响应后直接采用服务端返回的整个视图。
 
@@ -159,11 +159,23 @@
 - `next` 永远不调用 compute、不因训练失败而 503，也不写额外 attempt；不要把它当作「保存」或「下一次复习评分」。
 - 秒了的词也走同一条 detail→next 路径：它占据计划一项，成功 answer 后进入 detail，next 之后继续下一项；没有 pending 的普通题时不触发 compute。
 
+### 7.1 detail 内的生词本闭环
+
+生词本操作是整个 detail 阶段的一部分，不是 StudyView 的字段，也不是第四种 phase。界面见 [03 §5.2 与 §7.3](03-screen-spec.md)，请求见 [04 §4.3](04-api-map.md)。
+
+- 只有 `current_head.phase=detail` 时显示收藏开关；`phase=answer` 与 `closed=true` 不显示。开关读写只改本地收藏状态，**不改变** `answered_count`、`current_head`、`phase` 或 `closed`，不调 `answer` / `next` 来代替收藏。
+- 进入 detail 时并行读 `GET /srs/notebook`（`page_size=100` 全量翻页）确认当前 `word_id` 的 membership。确认中按钮不可点并显示「正在确认收藏状态…」；读失败显示「收藏状态暂时读不到」+「重试」，**不能**当成未收藏，也不锁住「下一个」。读到的结果只属于发起它的 `word_id`，换词或收到新 StudyView 后必须丢弃旧响应。
+- 已确认未收藏时才可 `POST /srs/notebook/add`，body 严格 `{word_id, source:'manual'}`；已收藏时 `DELETE /srs/notebook/{word_id}` 前必须确认。成功才改按钮（「加入生词本」↔「已在生词本」）并给成功反馈。
+- **加入不幂等**：重复 add 会刷新 `added_at`、并可能覆盖原来的 source。请求超时/响应丢失时不要直接再次 POST；先重读生词本确认。已存在就按服务端状态显示已收藏；仍不存在才给用户明确的重试加入。`DELETE` 对不存在也成功，不确定时可以直接重试同一 DELETE。
+- 收藏写请求进行中，收藏开关禁用，并暂禁「下一个」，避免请求结果落到下一个词上；读 membership 不阻止「下一个」。若请求已结束但结果不确定（例如超时/响应丢失），离开或 `next` 可用，之后丢弃该词的本页收藏请求结果；下次进入以服务端为准。
+- `next` 成功或收到新的 StudyView 后，只保留新 `current_head.word_id` 的收藏状态；旧词的成功 Snackbar 和「去生词本」动作一起收起，不能让旧动作指向新词。
+- 从学习 detail 的「去生词本」离开属于主动离开学习页：不自动发 `next`。回来时按 §9 重新 `GET /srs/today`；服务端仍是该词的 detail，就重新确认收藏状态并显示。
+
 ## 8. 完成
 
 - 只有收到 `closed=true`（通常是最后一次 next 的响应）才显示完成页。最后一条 answer 成功不能提前完成。
 - 完成页：「TODAY, COMPLETE」「今天的词，都见过了。」「今天完成了 X / Y 个词。」其中 X=`answered_count`，Y=`total_items`；不要用 `planned_n` 代替 Y。若 `total_items < planned_n` 属于正常。
-- 操作：「回到今天」和「秒杀名单」。完成页不再出现答题/下一个按钮。再进学习页仍按 `GET today` 的 closed 视图。
+- 操作：「回到今天」「去生词本」「秒杀名单」。去生词本打开「全部」筛选，空生词本也进入空态；不隐藏入口。完成页不再出现答题/下一个按钮。再进学习页仍按 `GET today` 的 closed 视图。
 - 如果 `total_items == 0`：不除零、不显示 NaN；按服务端视图显示无词可学/空态并给回今天。
 
 ## 9. 重同步规范（409 与跨日）
