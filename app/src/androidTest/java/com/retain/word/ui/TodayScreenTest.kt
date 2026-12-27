@@ -44,6 +44,9 @@ class TodayScreenTest {
         }
 
         compose.onNodeWithText("12 月 25 日").assertIsDisplayed()
+        compose.onNodeWithText("词 · 本轮上限").assertIsDisplayed()
+        compose.onNodeWithText("开始后确定词数").assertIsDisplayed()
+        compose.onNodeWithText("0 / 20").assertDoesNotExist()
         compose.onNodeWithTag("tab-today").assertIsSelected()
         compose.onNodeWithTag("tab-read").assertIsNotSelected()
         compose.onNodeWithTag("today-start").assertIsDisplayed().assertHasClickAction().performClick()

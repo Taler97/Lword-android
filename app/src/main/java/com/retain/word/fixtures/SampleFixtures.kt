@@ -15,6 +15,7 @@ import com.retain.word.core.model.WordForm
 import com.retain.word.core.model.WordMeaning
 import com.retain.word.core.model.WordRoot
 import com.retain.word.core.state.GrammarSheetUiState
+import com.retain.word.core.state.NewWordRate
 import com.retain.word.core.state.ReadArticleSummary
 import com.retain.word.core.state.ReadDifficulty
 import com.retain.word.core.state.ReadDiscoveryUiState
@@ -33,14 +34,13 @@ object SampleFixtures {
     val today = TodayNotStartedUiState(
         dateLabel = "12 月 25 日",
         weekdayLabel = "星期五",
-        planWordCount = 20,
-        completedWordCount = 0,
+        roundLimit = 20,
         killListCount = 12,
         streak = Streak(
             days = 7,
             longestDays = 12,
             studiedToday = false,
-            // The draft draws all seven marks as ink-coloured, even though today is not started.
+            // Seven completed days before today, supplied only by this demo.
             lastSevenDays = List(7) { true },
         ),
         readingBook = ReadingBook(
@@ -126,7 +126,6 @@ object SampleFixtures {
                 ),
             ),
         ),
-        selectedTab = com.retain.word.core.state.EntryTab.Examples,
     )
 
     val readDiscovery = ReadDiscoveryUiState(
@@ -141,20 +140,20 @@ object SampleFixtures {
             wordCount = 131,
             newWordCount = 8,
             minutes = 2,
-            newWordRateFraction = 0.061f,
-            newWordRateLabel = "6.1%",
+            newWordRate = NewWordRate(0.061f),
+            hasCanvas = false,
         ),
         articles = listOf(
-            article(1, "Socrates and his House", 131, 2, ReadDifficulty.Easy, "6.1%"),
-            article(2, "The Sword of Damocles", 484, 4, ReadDifficulty.Medium, "4.4%", hasCanvas = true),
-            article(3, "Diogenes the Wise Man", 360, 3, ReadDifficulty.Easy, "3.9%"),
-            article(4, "The Brave Three Hundred", 400, 4, ReadDifficulty.Medium, "5.2%"),
-            article(5, "The Blind Men and the Elephant", 412, 4, ReadDifficulty.Medium, "4.6%"),
-            article(6, "Julius Caesar", 357, 3, ReadDifficulty.Easy, "2.8%"),
-            article(7, "The Kingdoms", 549, 5, ReadDifficulty.Medium, "3.5%"),
-            article(8, "The King and his Hawk", 862, 7, ReadDifficulty.Challenging, "5.8%", hasCanvas = true),
-            article(9, "A Laconic Answer", 267, 3, ReadDifficulty.Easy, "4.1%"),
-            article(10, "Alexander and Bucephalus", 406, 4, ReadDifficulty.Medium, "3.3%"),
+            article(1, "Socrates and his House", 131, 2, ReadDifficulty.Easy, 0.061f),
+            article(2, "The Sword of Damocles", 484, 4, ReadDifficulty.Medium, 0.044f, hasCanvas = true),
+            article(3, "Diogenes the Wise Man", 360, 3, ReadDifficulty.Easy, 0.039f),
+            article(4, "The Brave Three Hundred", 400, 4, ReadDifficulty.Medium, 0.052f),
+            article(5, "The Blind Men and the Elephant", 412, 4, ReadDifficulty.Medium, 0.046f),
+            article(6, "Julius Caesar", 357, 3, ReadDifficulty.Easy, 0.028f),
+            article(7, "The Kingdoms", 549, 5, ReadDifficulty.Medium, 0.035f),
+            article(8, "The King and his Hawk", 862, 7, ReadDifficulty.Challenging, 0.058f, hasCanvas = true),
+            article(9, "A Laconic Answer", 267, 3, ReadDifficulty.Easy, 0.041f),
+            article(10, "Alexander and Bucephalus", 406, 4, ReadDifficulty.Medium, 0.033f),
         ),
     )
 
@@ -164,7 +163,7 @@ object SampleFixtures {
         wordCount: Int,
         minutes: Int,
         difficulty: ReadDifficulty,
-        newWordRate: String,
+        newWordRate: Float?,
         hasCanvas: Boolean = false,
     ) = ReadArticleSummary(
         order = order,
@@ -172,7 +171,7 @@ object SampleFixtures {
         wordCount = wordCount,
         minutes = minutes,
         difficulty = difficulty,
-        newWordRateLabel = newWordRate,
+        newWordRate = NewWordRate(newWordRate),
         hasCanvas = hasCanvas,
     )
 

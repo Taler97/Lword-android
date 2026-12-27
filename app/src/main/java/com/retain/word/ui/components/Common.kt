@@ -1,6 +1,5 @@
 package com.retain.word.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -67,7 +66,7 @@ fun RoundIconButton(
     }
 }
 
-/** Full-width ink action from A1/A2/A3. `centered` mirrors A2's centred next action. */
+/** Full-width primary action from A1/A2/A3. `centered` mirrors A2's centred next action. */
 @Composable
 fun RetainPrimaryButton(
     text: String,
@@ -85,10 +84,10 @@ fun RetainPrimaryButton(
         shape = RoundedCornerShape(14.dp),
         contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 0.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = RetainColors.Ink,
-            contentColor = RetainColors.Paper,
-            disabledContainerColor = RetainColors.Line,
-            disabledContentColor = RetainColors.Faint,
+            containerColor = RetainColors.Action,
+            contentColor = RetainColors.OnAction,
+            disabledContainerColor = RetainColors.Wash,
+            disabledContentColor = RetainColors.Muted,
         ),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
     ) {
@@ -100,14 +99,12 @@ fun RetainPrimaryButton(
             Text(
                 text = text,
                 style = retainTextStyle(16f, 16f, weight = 650),
-                color = RetainColors.Paper,
                 textAlign = if (centered) TextAlign.Center else TextAlign.Start,
             )
             if (centered) Spacer(Modifier.width(8.dp))
             Icon(
                 imageVector = trailingIcon,
                 contentDescription = null,
-                tint = RetainColors.Paper,
                 modifier = Modifier.size(22.dp),
             )
         }

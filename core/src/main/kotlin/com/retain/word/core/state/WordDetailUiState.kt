@@ -11,5 +11,16 @@ enum class EntryTab(val label: String) {
 
 data class WordDetailUiState(
     val word: WordDetail,
-    val selectedTab: EntryTab = EntryTab.Examples,
-)
+    private val preferredTab: EntryTab = EntryTab.Examples,
+) {
+    val availableTabs = buildList {
+        if (word.examples.isNotEmpty()) add(EntryTab.Examples)
+        if (word.forms.isNotEmpty()) add(EntryTab.Forms)
+        if (word.root != null) add(EntryTab.Root)
+        if (word.relations.any { it.items.isNotEmpty() }) add(EntryTab.Relations)
+    }
+    val selectedTab = preferredTab.takeIf { it in availableTabs } ?: availableTabs.firstOrNull()
+
+    fun select(tab: EntryTab): WordDetailUiState =
+        if (tab in availableTabs) copy(preferredTab = tab) else this
+}

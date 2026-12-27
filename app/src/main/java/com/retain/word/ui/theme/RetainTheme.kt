@@ -1,6 +1,5 @@
 package com.retain.word.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
@@ -9,27 +8,27 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
-/** Semantic colour tokens transcribed from the four 2026-12-27 layout drafts. */
+/** Shared light palette. Keep the action hue independent of body text and grammar roles. */
 object RetainColors {
-    val Paper = Color(0xFFFFFFFF)
-    val Wash = Color(0xFFF5F5F1)
-    val Canvas = Color(0xFFE8E8E3)
-    val Ink = Color(0xFF191917)
-    val Muted = Color(0xFF62625A)
-    val Faint = Color(0xFF8D8D83)
-    val Line = Color(0xFFC8C8BC)
-    val LineStrong = Color(0xFF74746A)
-
-    /** The draft's hover colours are reused as pressed colours; no new hue is introduced. */
-    val PressedSoft = Color(0xFFECECE4)
-    val PressedInk = Color(0xFF2C2C28)
-    val ReaderPicked = Color(0xFFE8E8DF)
-    val Scrim = Color(0x7A191916)
-    val SheetShadow = Color(0x40191916)
+    val Canvas = Color(0xFFF6F5EE)
+    val Paper = Color(0xFFFFFEFA)
+    val Wash = Color(0xFFF0F0E8)
+    val Ink = Color(0xFF1D2D28)
+    val Muted = Color(0xFF586760)
+    val Faint = Color(0xFF79867D)
+    val Line = Color(0xFFD8DDD2)
+    val LineStrong = Color(0xFF899C90)
+    val Action = Color(0xFF105B49)
+    val OnAction = Color.White
+    val Tint = Color(0xFFE1F0E6)
+    val Amber = Color(0xFF9C5B16)
+    val Highlight = Color(0xFFFAE7B4)
+    val ReaderPicked = Color(0xFFF6E3AF)
+    val Scrim = Color(0x78142620)
+    val SheetShadow = Color(0x38142620)
 }
 
 /** Five grammar tones of A4. Kept together so colour is never hard-coded in a page. */
@@ -40,8 +39,8 @@ object RetainGrammarColors {
     val Relative1 = GrammarToneColors(Color(0xFF225B73), Color(0xFFE6F0F4), null)
     val Relative2 = GrammarToneColors(Color(0xFF5B4677), Color(0xFFF0E9F5), null)
     val Adverbial = GrammarToneColors(Color(0xFF874D1D), Color(0xFFF7ECD9), null)
-    val Trunk = GrammarToneColors(Color(0xFF191917), Color(0xFFEFEEE6), Color(0xFF191917))
-    val Plain = GrammarToneColors(Color(0xFF191917), Color.Transparent, null)
+    val Trunk = GrammarToneColors(RetainColors.Ink, RetainColors.Wash, RetainColors.Ink)
+    val Plain = GrammarToneColors(RetainColors.Ink, Color.Transparent, null)
 }
 
 val RetainSans: FontFamily = FontFamily.SansSerif
@@ -72,13 +71,13 @@ val RetainTypography = Typography(
 )
 
 private val RetainColorScheme = lightColorScheme(
-    primary = RetainColors.Ink,
-    onPrimary = RetainColors.Paper,
-    primaryContainer = RetainColors.Wash,
-    onPrimaryContainer = RetainColors.Ink,
+    primary = RetainColors.Action,
+    onPrimary = RetainColors.OnAction,
+    primaryContainer = RetainColors.Tint,
+    onPrimaryContainer = RetainColors.Action,
     secondary = RetainColors.Muted,
     onSecondary = RetainColors.Paper,
-    background = RetainColors.Paper,
+    background = RetainColors.Canvas,
     onBackground = RetainColors.Ink,
     surface = RetainColors.Paper,
     onSurface = RetainColors.Ink,
@@ -91,7 +90,5 @@ private val RetainColorScheme = lightColorScheme(
 /** The first release is fixed to a light palette, matching the reviewed layouts. */
 @Composable
 fun RetainTheme(content: @Composable () -> Unit) {
-    @Suppress("UNUSED_VARIABLE")
-    val darkRequested = isSystemInDarkTheme()
     MaterialTheme(colorScheme = RetainColorScheme, typography = RetainTypography, content = content)
 }
