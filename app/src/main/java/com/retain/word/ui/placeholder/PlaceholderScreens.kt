@@ -49,7 +49,7 @@ fun PlaceholderScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(RetainColors.Paper)
+            .background(RetainColors.Canvas)
             .statusBarsPadding()
             .testTag("placeholder-${currentTab.name.lowercase()}"),
     ) {
@@ -119,7 +119,7 @@ fun DemoEntryScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(RetainColors.Paper)
+            .background(RetainColors.Canvas)
             .statusBarsPadding()
             .testTag("demo-entry-screen"),
     ) {

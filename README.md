@@ -6,6 +6,14 @@
 
 > [08 · 四屏离线核对与界面调整](docs/08-android-review.md) 记录了后端支持范围、与 Web 的差异和本次界面调整。未开始的数字表示每轮上限。界面使用暖纸色与松绿，不依赖文章插画。
 
+## 四屏预览（390 × 844 dp）
+
+| 今天 | 词条详情 | 阅读发现 | 句子拆解 |
+| --- | --- | --- | --- |
+| ![今天](docs/screenshots/paper-reading/a1.png) | ![词条详情](docs/screenshots/paper-reading/a2.png) | ![阅读发现](docs/screenshots/paper-reading/a3.png) | ![句子拆解](docs/screenshots/paper-reading/a4.png) |
+
+以上为 Compose 本地样例渲染，不包含设备系统栏。文章只依赖文字与元数据。
+
 ## 调整前的界面截屏（390×844dp）
 
 - [首页 · 今天](docs/screenshots/lword-home-390x844.png)

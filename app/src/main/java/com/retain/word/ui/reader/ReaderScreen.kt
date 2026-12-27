@@ -102,7 +102,7 @@ fun ReaderScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(RetainColors.Paper)
+            .background(RetainColors.Canvas)
             .statusBarsPadding()
             .testTag("reader-screen"),
     ) {
@@ -167,7 +167,7 @@ private fun ReadingProgress(fraction: Float) {
             modifier = Modifier
                 .fillMaxWidth(fraction.coerceIn(0f, 1f))
                 .fillMaxHeight()
-                .background(RetainColors.Ink),
+                .background(RetainColors.Action),
         )
     }
 }
@@ -193,7 +193,7 @@ private fun ReaderTopBar(title: String) {
             Icon(
                 imageVector = RetainIcons.ArrowLeft,
                 contentDescription = null,
-                tint = RetainColors.Ink,
+                tint = RetainColors.Action,
                 modifier = Modifier.size(23.dp),
             )
         }
@@ -210,7 +210,7 @@ private fun ReaderTopBar(title: String) {
             Icon(
                 imageVector = RetainIcons.More,
                 contentDescription = null,
-                tint = RetainColors.Ink,
+                tint = RetainColors.Action,
                 modifier = Modifier.size(23.dp),
             )
         }
@@ -348,7 +348,7 @@ private fun SheetHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = eyebrow,
-                color = RetainColors.Muted,
+                color = RetainColors.Action,
                 style = retainTextStyle(10.5f, 14.175f, 650, letterSpacingEm = 0.08f),
             )
             Spacer(Modifier.height(3.dp))
@@ -643,12 +643,12 @@ private fun WireChild(
                 drawLine(
                     color = tone.foreground,
                     start = Offset((-19).dp.toPx(), y),
-                    end = Offset(0f, y),
+                    end = Offset((-5).dp.toPx(), y),
                     strokeWidth = 2.dp.toPx(),
                     cap = StrokeCap.Round,
                 )
             }
-            .padding(top = 4.dp, bottom = if (isLast) 0.dp else 5.dp),
+            .padding(top = 5.dp, bottom = if (isLast) 0.dp else 6.dp),
     ) {
         Column(Modifier.fillMaxWidth()) {
             FlowRow(
@@ -693,16 +693,16 @@ private fun FullTranslation(translation: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 10.dp)
-            .background(RetainColors.Wash, TranslationShape)
+            .background(RetainColors.Tint, TranslationShape)
             .padding(horizontal = 12.dp, vertical = 9.dp),
     ) {
         Text(
             text = "全句",
             modifier = Modifier
                 .alignByBaseline()
-                .border(1.dp, RetainColors.Line, TransLabelShape)
+                .border(1.dp, RetainColors.LineStrong, TransLabelShape)
                 .padding(horizontal = 4.dp),
-            color = RetainColors.Muted,
+            color = RetainColors.Action,
             style = retainTextStyle(10f, 16f, 650, letterSpacingEm = 0.04f),
         )
         Spacer(Modifier.width(5.dp))

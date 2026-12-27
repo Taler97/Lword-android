@@ -59,7 +59,7 @@ fun TodayScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(RetainColors.Paper)
+            .background(RetainColors.Canvas)
             .statusBarsPadding(),
     ) {
         TodayAppBar(state)
@@ -93,7 +93,7 @@ private fun TodayAppBar(state: TodayNotStartedUiState) {
             Text(
                 text = "Lword",
                 style = retainTextStyle(10f, 15f, weight = 700, letterSpacingEm = 0.19f),
-                color = RetainColors.Muted,
+                color = RetainColors.Action,
             )
             Spacer(Modifier.height(4.dp))
             Text(
@@ -127,7 +127,7 @@ private fun PlanCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, RetainColors.Ink, shape)
+            .border(1.dp, RetainColors.LineStrong, shape)
             .background(RetainColors.Paper, shape)
             .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 16.dp),
     ) {
@@ -139,15 +139,15 @@ private fun PlanCard(
             Text(
                 text = "今日计划",
                 style = retainTextStyle(11f, 15.4f, weight = 650, letterSpacingEm = 0.08f),
-                color = RetainColors.Muted,
+                color = RetainColors.Action,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(RetainColors.Ink))
+                Box(Modifier.size(7.dp).clip(CircleShape).background(RetainColors.Amber))
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = "待开始",
                     style = retainTextStyle(12f, 14.4f),
-                    color = RetainColors.Muted,
+                    color = RetainColors.Amber,
                 )
             }
         }
@@ -160,7 +160,7 @@ private fun PlanCard(
             Text(
                 text = state.roundLimit.toString(),
                 style = retainTextStyle(82f, 62.32f, weight = 700, letterSpacingEm = -0.07f),
-                color = RetainColors.Ink,
+                color = RetainColors.Action,
             )
             Column(Modifier.padding(bottom = 1.dp)) {
                 Text(
@@ -186,7 +186,7 @@ private fun PlanCard(
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "选「秒了」「不认识」或「认识」，再看词条详情。",
+            text = "凭直觉选「秒了」「不认识」或「认识」。",
             modifier = Modifier.padding(horizontal = 2.dp),
             style = retainTextStyle(12f, 19.2f),
             color = RetainColors.Muted,
@@ -207,13 +207,13 @@ private fun PlanCard(
                 modifier = Modifier
                     .size(33.dp)
                     .clip(CircleShape)
-                    .border(1.dp, RetainColors.LineStrong, CircleShape),
+                    .background(RetainColors.Tint),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = RetainIcons.Check,
                     contentDescription = null,
-                    tint = RetainColors.Ink,
+                    tint = RetainColors.Action,
                     modifier = Modifier.size(17.dp),
                 )
             }
@@ -224,7 +224,7 @@ private fun PlanCard(
                     color = RetainColors.Ink,
                 )
                 Text(
-                    text = "可逐词恢复学习",
+                    text = "已标记为「秒了」的词",
                     style = retainTextStyle(11f, 15.95f),
                     color = RetainColors.Muted,
                 )
@@ -306,7 +306,7 @@ private fun StreakRecord(streak: Streak, modifier: Modifier = Modifier) {
                 text = streak.days.toString(),
                 modifier = Modifier.alignByBaseline(),
                 style = retainTextStyle(44f, 39.6f, weight = 650, letterSpacingEm = -0.045f),
-                color = RetainColors.Ink,
+                color = RetainColors.Action,
             )
             Text(
                 text = "天",
@@ -327,7 +327,7 @@ private fun StreakRecord(streak: Streak, modifier: Modifier = Modifier) {
                             .weight(1f)
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(50))
-                            .background(if (studied) RetainColors.Ink else RetainColors.Line),
+                            .background(if (studied) RetainColors.Action else RetainColors.Line),
                     )
                 }
             }
@@ -405,7 +405,7 @@ private fun BookRecord(book: ReadingBook, onManageBook: () -> Unit, modifier: Mo
                 Modifier
                     .fillMaxWidth((book.progressPercent / 100f).coerceIn(0f, 1f))
                     .fillMaxHeight()
-                    .background(RetainColors.Ink),
+                    .background(RetainColors.Action),
             )
         }
         Spacer(Modifier.height(1.dp))
@@ -420,12 +420,12 @@ private fun BookRecord(book: ReadingBook, onManageBook: () -> Unit, modifier: Mo
             Text(
                 text = "管理词书",
                 style = retainTextStyle(12f, 18f, weight = 600),
-                color = RetainColors.Ink,
+                color = RetainColors.Action,
             )
             Icon(
                 imageVector = RetainIcons.ChevronRight,
                 contentDescription = null,
-                tint = RetainColors.Ink,
+                tint = RetainColors.Action,
                 modifier = Modifier.size(16.dp),
             )
         }
@@ -438,27 +438,27 @@ private fun BookCover(volumeNumber: String) {
     Column(
         modifier = Modifier
             .size(width = 46.dp, height = 62.dp)
-            .border(1.dp, RetainColors.Ink, shape)
+            .background(RetainColors.Action, shape)
             .padding(horizontal = 6.dp, vertical = 5.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
             text = "BOOK",
             style = retainTextStyle(6f, 6f, weight = 700, letterSpacingEm = 0.1f),
-            color = RetainColors.Ink,
+            color = RetainColors.Tint,
         )
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(RetainColors.Ink))
-            Box(Modifier.fillMaxWidth(0.68f).height(1.dp).background(RetainColors.Ink))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(RetainColors.Ink))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(RetainColors.Highlight))
+            Box(Modifier.fillMaxWidth(0.68f).height(1.dp).background(RetainColors.Tint))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(RetainColors.Tint))
         }
         Text(
             text = volumeNumber,
             style = retainTextStyle(6f, 6f, weight = 700),
-            color = RetainColors.Ink,
+            color = RetainColors.Tint,
         )
     }
 }

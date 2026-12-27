@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="paper">#FFFFFFFF</color>
-    <color name="ink">#FF191917</color>
+    <color name="canvas">#FFF6F5EE</color>
+    <color name="paper">#FFFFFEFA</color>
+    <color name="action">#FF105B49</color>
 </resources>

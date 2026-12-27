@@ -68,21 +68,21 @@ fun BottomTabBar(
                                 .align(Alignment.TopCenter)
                                 .width(18.dp)
                                 .height(2.dp)
-                                .background(RetainColors.Ink),
+                                .background(RetainColors.Action),
                         )
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
                             imageVector = tab.icon,
                             contentDescription = null,
-                            tint = if (selected) RetainColors.Ink else RetainColors.Muted,
+                            tint = if (selected) RetainColors.Action else RetainColors.Muted,
                             modifier = Modifier.size(21.dp),
                         )
                         Spacer(Modifier.height(3.dp))
                         Text(
                             text = tab.label,
                             style = retainTextStyle(11f, 13.2f, weight = if (selected) 700 else 400),
-                            color = if (selected) RetainColors.Ink else RetainColors.Muted,
+                            color = if (selected) RetainColors.Action else RetainColors.Muted,
                         )
                     }
                 }

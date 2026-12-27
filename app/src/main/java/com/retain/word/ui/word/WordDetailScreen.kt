@@ -64,6 +64,7 @@ import com.retain.word.ui.components.RetainIcons
 import com.retain.word.ui.components.RetainPrimaryButton
 import com.retain.word.ui.components.RoundIconButton
 import com.retain.word.ui.theme.RetainColors
+import com.retain.word.ui.theme.RetainSerif
 import com.retain.word.ui.theme.retainTextStyle
 import kotlin.math.max
 import kotlin.math.min
@@ -88,7 +89,7 @@ fun WordDetailScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(RetainColors.Paper)
+            .background(RetainColors.Canvas)
             .statusBarsPadding(),
     ) {
         // The reviewed narrow layout uses clamp(16px, 5vw, 20px); at 390dp this is 19.5dp.
@@ -161,7 +162,7 @@ private fun WordEntryCard(
         modifier = Modifier
             .fillMaxWidth()
             .background(RetainColors.Paper, cardShape)
-            .border(1.dp, RetainColors.Ink, cardShape),
+            .border(1.dp, RetainColors.LineStrong, cardShape),
     ) {
         WordEntryHead(detail = detail, onSpeak = onSpeak)
         if (detail.meanings.isNotEmpty()) {
@@ -189,15 +190,15 @@ private fun WordEntryHead(
             Text(
                 text = detail.lemma,
                 modifier = Modifier.weight(1f).testTag("word-lemma"),
-                style = retainTextStyle(42f, 44.1f, 650, -0.035f),
+                style = retainTextStyle(42f, 44.1f, 700, -0.02f, fontFamily = RetainSerif),
                 color = RetainColors.Ink,
             )
             RoundIconButton(
                 icon = RetainIcons.Speaker,
                 contentDescription = "播放 " + detail.lemma + " 发音",
                 onClick = onSpeak,
-                background = RetainColors.Paper,
-                borderColor = RetainColors.LineStrong,
+                background = RetainColors.Tint,
+                tint = RetainColors.Action,
                 modifier = Modifier.testTag("word-speak"),
             )
         }
@@ -272,7 +273,7 @@ private fun FrequencyFact(
     Row(
         modifier = Modifier
             .semantics { contentDescription = filledCount.toString() + " 星，最高 " + scale + " 星" }
-            .border(1.dp, RetainColors.Line, starShape)
+            .background(RetainColors.Wash, starShape)
             .padding(start = 7.dp, end = 7.dp, top = 1.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -288,7 +289,7 @@ private fun FrequencyFact(
                 Text(
                     text = "★".repeat(filledCount),
                     style = retainTextStyle(15f, 17.25f, 400, 0.04f),
-                    color = RetainColors.Ink,
+                    color = RetainColors.Amber,
                     maxLines = 1,
                 )
             }
@@ -363,10 +364,10 @@ private fun SenseRow(
                 Text(
                     text = meaning.partOfSpeech,
                     modifier = Modifier
-                        .border(1.dp, RetainColors.LineStrong, RoundedCornerShape(6.dp))
+                        .background(RetainColors.Tint, RoundedCornerShape(6.dp))
                         .padding(horizontal = 6.dp, vertical = 1.dp),
                     style = retainTextStyle(12.5f, 18.125f, 650).copy(fontStyle = FontStyle.Italic),
-                    color = RetainColors.Muted,
+                    color = RetainColors.Action,
                     maxLines = 1,
                 )
                 Text(
@@ -419,7 +420,7 @@ private fun WordTabRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(RetainColors.Wash, containerShape)
-            .border(1.dp, RetainColors.LineStrong, containerShape)
+            .border(1.dp, RetainColors.Line, containerShape)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
@@ -430,7 +431,7 @@ private fun WordTabRow(
                     .weight(1f)
                     .heightIn(min = 44.dp)
                     .clip(RoundedCornerShape(11.dp))
-                    .background(if (isSelected) RetainColors.Ink else Color.Transparent)
+                    .background(if (isSelected) RetainColors.Action else Color.Transparent)
                     .selectable(
                         selected = isSelected,
                         role = Role.Tab,
@@ -448,7 +449,7 @@ private fun WordTabRow(
                         weight = if (isSelected) 650 else 630,
                         letterSpacingEm = -0.01f,
                     ),
-                    color = if (isSelected) RetainColors.Paper else RetainColors.Muted,
+                    color = if (isSelected) RetainColors.OnAction else RetainColors.Muted,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -476,10 +477,10 @@ private fun WordExampleCard(example: WordExample) {
             .fillMaxWidth()
             .background(RetainColors.Paper, shape)
             .border(1.dp, RetainColors.Line, shape)
-            .padding(start = 10.dp, end = 10.dp, top = 5.dp, bottom = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         HighlightedExampleText(example = example)
-        Spacer(Modifier.height(1.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             text = example.translation,
             style = retainTextStyle(14f, 20.3f, 400),
@@ -489,7 +490,7 @@ private fun WordExampleCard(example: WordExample) {
 }
 
 /**
- * The draft marks the target word in ink with a band of line colour across the lower
+ * Mark the target word in ink with a warm highlight across the lower
  * part of its line box. SpanStyle background would fill the whole glyph box, so the
  * band is drawn behind the text from the measured layout while the word keeps weight 650.
  */
@@ -515,13 +516,13 @@ private fun HighlightedExampleText(example: WordExample) {
             .drawBehind {
                 bands.forEach { band ->
                     drawRect(
-                        color = RetainColors.Line,
+                        color = RetainColors.Highlight,
                         topLeft = Offset(band.left, band.top),
                         size = Size(band.width, band.height),
                     )
                 }
             },
-        style = retainTextStyle(15.5f, 21.7f, 520, -0.005f),
+        style = retainTextStyle(16f, 23f, fontFamily = RetainSerif),
         color = RetainColors.Ink,
         onTextLayout = { layout ->
             if (hitEnd > hitStart) {
@@ -615,10 +616,10 @@ private fun WordRootPanel(root: WordRoot) {
             Text(
                 text = root.chip,
                 modifier = Modifier
-                    .background(RetainColors.Ink, RoundedCornerShape(8.dp))
+                    .background(RetainColors.Action, RoundedCornerShape(8.dp))
                     .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 3.dp),
                 style = retainTextStyle(15f, 21.75f, 650),
-                color = RetainColors.Paper,
+                color = RetainColors.OnAction,
                 maxLines = 1,
             )
             Text(

@@ -44,6 +44,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.retain.word.core.state.ReadArticleSummary
@@ -56,6 +57,7 @@ import com.retain.word.ui.components.RetainIcons
 import com.retain.word.ui.components.RetainPrimaryButton
 import com.retain.word.ui.components.RoundIconButton
 import com.retain.word.ui.theme.RetainColors
+import com.retain.word.ui.theme.RetainSerif
 import com.retain.word.ui.theme.retainTextStyle
 
 /** A3 — discovery in its reviewed initial state only (推荐 · 全部 · 第 1 页). */
@@ -70,7 +72,7 @@ fun ReadDiscoveryScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(RetainColors.Paper)
+            .background(RetainColors.Canvas)
             .statusBarsPadding(),
     ) {
         ReadAppBar(state.totalArticles)
@@ -104,7 +106,7 @@ private fun ReadAppBar(totalArticles: Int) {
             Text(
                 text = "Lword",
                 style = retainTextStyle(10f, 15f, weight = 700, letterSpacingEm = 0.19f),
-                color = RetainColors.Muted,
+                color = RetainColors.Action,
             )
             Spacer(Modifier.height(4.dp))
             Text(
@@ -118,7 +120,7 @@ private fun ReadAppBar(totalArticles: Int) {
                 text = totalArticles.toString(),
                 modifier = Modifier.alignByBaseline(),
                 style = retainTextStyle(24f, 24f, weight = 650, letterSpacingEm = -0.04f),
-                color = RetainColors.Ink,
+                color = RetainColors.Action,
             )
             Text(
                 text = "篇可选",
@@ -136,7 +138,7 @@ private fun ReadFeature(recommended: com.retain.word.core.state.RecommendedArtic
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, RetainColors.Ink, shape)
+            .border(1.dp, RetainColors.LineStrong, shape)
             .background(RetainColors.Paper, shape)
             .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 16.dp),
     ) {
@@ -148,26 +150,27 @@ private fun ReadFeature(recommended: com.retain.word.core.state.RecommendedArtic
             Text(
                 text = "阅读推荐",
                 style = retainTextStyle(11f, 15.4f, weight = 650, letterSpacingEm = 0.08f),
-                color = RetainColors.Muted,
+                color = RetainColors.Action,
             )
             Box(
                 modifier = Modifier
                     .defaultMinSize(minHeight = 25.dp)
-                    .border(1.dp, RetainColors.LineStrong, RoundedCornerShape(50))
+                    .background(RetainColors.Tint, RoundedCornerShape(50))
                     .padding(horizontal = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = recommended.difficulty?.label ?: "—",
                     style = retainTextStyle(11f, 15.4f, weight = 600),
-                    color = RetainColors.Muted,
+                    color = RetainColors.Action,
                 )
             }
         }
         Spacer(Modifier.height(15.dp))
         Text(
             text = recommended.title,
-            style = retainTextStyle(32f, 35.2f, weight = 650, letterSpacingEm = -0.04f),
+            style = retainTextStyle(28f, 34f, weight = 700, letterSpacingEm = -0.02f, fontFamily = RetainSerif)
+                .copy(lineBreak = LineBreak.Heading),
             color = RetainColors.Ink,
         )
         if (recommended.byline.isNotEmpty()) {
@@ -204,7 +207,7 @@ private fun ReadFeature(recommended: com.retain.word.core.state.RecommendedArtic
             Text(
                 text = recommended.newWordRate.label,
                 style = retainTextStyle(11f, 14.85f, weight = 650),
-                color = RetainColors.Ink,
+                color = RetainColors.Action,
             )
         }
         Spacer(Modifier.height(6.dp))
@@ -221,7 +224,7 @@ private fun ReadFeature(recommended: com.retain.word.core.state.RecommendedArtic
                     Modifier
                         .fillMaxWidth(rate)
                         .fillMaxHeight()
-                        .background(RetainColors.Ink),
+                        .background(RetainColors.Action),
                 )
             }
         }
@@ -294,7 +297,7 @@ private fun SortPill(selected: ReadSort) {
                 modifier = Modifier
                     .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
                     .clip(pill)
-                    .background(if (isSelected) RetainColors.Ink else Color.Transparent)
+                    .background(if (isSelected) RetainColors.Action else Color.Transparent)
                     .testTag("sort-${sort.name.lowercase()}")
                     .semantics {
                         role = Role.Button
@@ -306,7 +309,7 @@ private fun SortPill(selected: ReadSort) {
                 Text(
                     text = sort.label,
                     style = retainTextStyle(12f, 12f, weight = if (isSelected) 650 else 400),
-                    color = if (isSelected) RetainColors.Paper else RetainColors.Muted,
+                    color = if (isSelected) RetainColors.OnAction else RetainColors.Muted,
                 )
             }
         }
@@ -326,8 +329,8 @@ private fun LevelChips(selected: ReadDifficulty) {
                 modifier = Modifier
                     .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
                     .clip(RoundedCornerShape(50))
-                    .border(1.dp, if (isSelected) RetainColors.Ink else RetainColors.Line, RoundedCornerShape(50))
-                    .background(if (isSelected) RetainColors.Ink else RetainColors.Paper)
+                    .border(1.dp, if (isSelected) RetainColors.Action else RetainColors.Line, RoundedCornerShape(50))
+                    .background(if (isSelected) RetainColors.Action else RetainColors.Paper)
                     .testTag("difficulty-${level.name.lowercase()}")
                     .semantics {
                         role = Role.Button
@@ -339,7 +342,7 @@ private fun LevelChips(selected: ReadDifficulty) {
                 Text(
                     text = level.label,
                     style = retainTextStyle(12f, 12f, weight = 600),
-                    color = if (isSelected) RetainColors.Paper else RetainColors.Muted,
+                    color = if (isSelected) RetainColors.OnAction else RetainColors.Muted,
                 )
             }
         }
@@ -365,7 +368,7 @@ private fun ArticleRow(article: ReadArticleSummary) {
         Column(Modifier.weight(1f)) {
             Text(
                 text = article.title,
-                style = retainTextStyle(18f, 22.86f, weight = 650, letterSpacingEm = -0.02f),
+                style = retainTextStyle(18f, 22.86f, weight = 700, letterSpacingEm = -0.01f, fontFamily = RetainSerif),
                 color = RetainColors.Ink,
             )
             Spacer(Modifier.height(6.dp))
@@ -395,7 +398,7 @@ private fun ArticleRow(article: ReadArticleSummary) {
             Text(
                 text = article.newWordRate.label,
                 style = retainTextStyle(17f, 20.4f, weight = 650, letterSpacingEm = -0.02f),
-                color = RetainColors.Ink,
+                color = RetainColors.Action,
             )
             Spacer(Modifier.height(1.dp))
             Text(
@@ -420,14 +423,14 @@ private fun CanvasTag() {
     Box(
         modifier = Modifier
             .defaultMinSize(minHeight = 20.dp)
-            .border(1.dp, RetainColors.Line, RoundedCornerShape(50))
+            .background(RetainColors.Tint, RoundedCornerShape(50))
             .padding(horizontal = 7.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = "有画布",
             style = retainTextStyle(10f, 10f),
-            color = RetainColors.Ink,
+            color = RetainColors.Action,
         )
     }
 }
@@ -446,7 +449,7 @@ private fun Pager(state: ReadDiscoveryUiState, onNextPage: () -> Unit) {
             modifier = Modifier.testTag("read-prev-page"),
             size = 44.dp,
             iconSize = 18.dp,
-            tint = RetainColors.Ink,
+            tint = RetainColors.Action,
             background = RetainColors.Paper,
             borderColor = RetainColors.Line,
             enabled = state.canGoPrevious,
@@ -478,7 +481,7 @@ private fun Pager(state: ReadDiscoveryUiState, onNextPage: () -> Unit) {
             modifier = Modifier.testTag("read-next-page"),
             size = 44.dp,
             iconSize = 18.dp,
-            tint = RetainColors.Ink,
+            tint = RetainColors.Action,
             background = RetainColors.Paper,
             borderColor = RetainColors.Line,
             enabled = state.canGoNext,
