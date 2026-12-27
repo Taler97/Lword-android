@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Retain 手机阅读详细页 v1：纯阅读视图，单层滚动、顶栏只留返回 / 标题 / 工具，题名下只留等级·词数·时长与一次性的轻点查词 / 长按拆句提示。">
+  <title>纯阅读 · 手机阅读详细页 v1 · Retain</title>
+  <style>
+    :root {
+      --paper: #ffffff;
+      --wash: #f5f5f1;
+      --canvas: #e8e8e3;
+      --ink: #191917;
+      --muted: #62625a;
+      --faint: #8d8d83;
+      --line: #c8c8bc;
+      --line-strong: #74746a;
+      --sans: "Aptos", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
+      --reading-size: 17.5px;
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      min-height: 100vh; margin: 0; background: var(--canvas); color: var(--ink);
+      font-family: var(--sans); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+    }
+    button { appearance: none; border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+    svg { display: block; }
+    :where(button):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+    /* 桌面只看一张手机画板；手机宽度下整页就是阅读器。 */
+    .stage { display: grid; min-height: 100vh; place-items: center; padding: 32px 24px; }
+    .phone {
+      position: relative; display: flex; width: 390px; max-width: 100%; min-height: 844px;
+      flex-direction: column; overflow: clip; background: var(--paper);
+      border: 1px solid var(--line-strong); border-radius: 30px;
+      box-shadow: 0 14px 38px rgba(25, 25, 22, .11);
+    }
+
+    /* ---------- 01 · 阅读顶栏：2px 进度线 → 返回 / 文章标题 / ⋯ ---------- */
+    .reading-chrome { position: sticky; top: 0; z-index: 20; flex: none; background: var(--paper); }
+    .reading-progress { height: 2px; background: var(--line); }
+    .reading-progress span { display: block; height: 100%; background: var(--ink); }
+    .topbar {
+      display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center;
+      min-height: 52px; padding: 0 8px; border-bottom: 1px solid var(--line);
+    }
+    .icon-btn { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 50%; }
+    .icon-btn svg { width: 23px; height: 23px; }
+    .topbar-title {
+      justify-self: center; max-width: 100%; margin: 0; overflow: hidden; text-overflow: ellipsis;
+      color: var(--muted); font-size: 13px; font-weight: 650; letter-spacing: .01em; line-height: 1.4; white-space: nowrap;
+    }
+
+    /* ---------- 02 · 题名与一次性手势提示 ---------- */
+    .article { flex: 1; padding: 25px 20px 30px; }
+    .article-head h1 {
+      margin: 0; font-size: clamp(32px, 9vw, 36px); font-weight: 650; letter-spacing: -.04em;
+      line-height: 1.06; text-wrap: balance;
+    }
+    .article-meta {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 14px 0 0;
+      color: var(--muted); font-size: 12px; line-height: 1.55; font-variant-numeric: tabular-nums;
+    }
+    .article-level { color: var(--ink); font-weight: 650; }
+    .meta-dot { color: var(--faint); }
+    .gesture-hint {
+      margin: 17px 0 0; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      color: var(--muted); font-size: 12px; line-height: 1.5; letter-spacing: .02em;
+    }
+    .gesture-hint .dot { padding: 0 .45em; color: var(--faint); }
+
+    /* ---------- 03 · 正文：单层纵向滚动，无卡片、无内画布、无常驻按钮 ---------- */
+    .copy { padding-top: 22px; }
+    .copy p {
+      margin: 0; font-family: var(--serif); font-size: var(--reading-size); line-height: 1.78;
+      color: var(--ink); letter-spacing: .001em; text-wrap: pretty; hanging-punctuation: first allow-end;
+    }
+    .copy p + p { margin-top: 1.1em; }
+    .article-end { margin-top: 34px; padding-top: 20px; border-top: 1px solid var(--line); text-align: center; }
+    .end-rule { width: 28px; height: 2px; margin: 0 auto 11px; background: var(--ink); }
+    .end-note { margin: 0; color: var(--ink); font-size: 12px; font-weight: 650; line-height: 1.5; letter-spacing: .18em; }
+    .end-count { margin: 4px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+
+    @media (hover: hover) { .icon-btn:hover { background: var(--wash); } }
+
+    /* 桌面画板不固定浏览器顶；手机上由文档自己滚动，顶栏随阅读进度停留在视口顶部。 */
+    @media (min-width: 721px) and (min-height: 845px) { .reading-chrome { position: static; } }
+
+    @media (max-width: 720px) {
+      body { background: var(--paper); }
+      .stage { display: block; min-height: 100vh; min-height: 100svh; padding: 0; }
+      .phone { width: 100%; max-width: none; min-height: 100vh; min-height: 100svh; border: 0; border-radius: 0; box-shadow: none; }
+    }
+
+    @media (max-width: 360px) {
+      .article { padding-left: 16px; padding-right: 16px; }
+      .topbar { padding-left: 4px; padding-right: 4px; }
+      .topbar-title { font-size: 12px; }
+      .article-head h1 { font-size: 31px; }
+    }
+
+    @media (max-height: 700px) {
+      .article { padding-top: 18px; }
+      .article-head h1 { font-size: 30px; }
+      .article-meta { margin-top: 10px; }
+      .gesture-hint { margin-top: 12px; padding: 8px 0; }
+      .copy { padding-top: 16px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <!-- v1 · 2026-12-26 · 纯阅读主态。单层纵向滚动；标题下只留一行等级 / 词数 / 时长，并将「轻点查词 · 长按拆句」作为首次提示。
+       示例文章 The Shape of a Sentence 与 224 词来自 PR110 之前的旧手机阅读原型；这里只参考 demo 文案，不沿用旧布局。
+       2px 进度线是静态示例，不连滚动脚本；⋯ 工具、手势和链接只占位。未画加载、错误、无网络等分支。 -->
+  <main class="stage">
+    <section class="phone" aria-label="手机屏幕：纯阅读视图 v1 布局草案">
+      <div class="reading-chrome">
+        <div class="reading-progress" role="progressbar" aria-label="阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="16"><span style="width:16%"></span></div>
+        <header class="topbar">
+          <button class="icon-btn" type="button" aria-label="返回阅读发现页">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m0 0 7-7m-7 7 7 7"/></svg>
+          </button>
+          <p class="topbar-title">The Shape of a Sentence</p>
+          <button class="icon-btn" type="button" aria-label="阅读工具">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+          </button>
+        </header>
+      </div>
+
+      <article class="article" aria-labelledby="article-title">
+        <header class="article-head">
+          <h1 id="article-title" lang="en">The Shape of a Sentence</h1>
+          <p class="article-meta"><span class="article-level">适中</span><span class="meta-dot" aria-hidden="true">·</span><span>224 词</span><span class="meta-dot" aria-hidden="true">·</span><span>约 2 分钟</span></p>
+        </header>
+        <p class="gesture-hint" role="note">轻点查词<span class="dot" aria-hidden="true">·</span>长按拆句</p>
+
+        <div class="copy">
+          <p lang="en">Most of us learn to read by moving straight through a page. One word follows another, and a sentence arrives as a single line of sound. That works well for a simple thought. Then comes a sentence that turns, doubles back, and hangs one idea from another.</p>
+          <p lang="en">The book that I bought yesterday, which was recommended by my teacher, is very useful because it explains grammar clearly.</p>
+          <p lang="en">Notice that the sentence is really a small structure. The book is the subject, and is very useful is what the writer says about it. The other words do not replace this frame. They attach to it: the two relative clauses tell us which book, and the because clause explains why it matters.</p>
+          <p lang="en">When you can see that structure, you can remove the branches and still find the trunk. You can also see what each branch modifies. That is the difference between reading word by word and reading by design.</p>
+          <p lang="en">This is how a difficult sentence becomes a map. Start with the main verbs, then find the subject and what it connects to. Next, hang each modifier from the word it describes. Read the trunk alone. Finally, read the whole sentence again and notice how the branches change its meaning.</p>
+          <p lang="en">A good reader does not race through a page. A good reader builds it, clause by clause.</p>
+        </div>
+
+        <footer class="article-end" aria-label="文章结束">
+          <p class="end-rule" aria-hidden="true"></p>
+          <p class="end-note">全文完</p>
+          <p class="end-count">224 词 · 约 2 分钟</p>
+        </footer>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

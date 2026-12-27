@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Retain 手机学习进度第一版布局：今日概览、近 30 天记录与掌握度分布。">
+  <title>学习进度 · 手机布局 v1 · Retain</title>
+  <style>
+    :root { --paper:#ffffff; --wash:#f5f5f1; --canvas:#e8e8e3; --ink:#191917; --muted:#62625a; --faint:#8d8d83; --line:#c8c8bc; --line-strong:#74746a; --radius:20px; }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { min-height:100vh; margin:0; background:var(--canvas); color:var(--ink); font-family:"Aptos","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif; font-size:16px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+    a { color:inherit; text-decoration:none; }
+    button { appearance:none; border:0; padding:0; background:none; color:inherit; font:inherit; cursor:pointer; }
+    svg { display:block; }
+    :where(a,button):focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
+    .stage { display:grid; min-height:100vh; place-items:center; padding:32px 24px; }
+    .phone { width:390px; max-width:100%; display:flex; flex-direction:column; min-height:844px; overflow:clip; background:var(--paper); border:1px solid var(--line-strong); border-radius:30px; box-shadow:0 14px 38px rgba(25,25,22,.11); }
+
+    /* ---------- 01 · back / page title ---------- */
+    .topline { display:grid; flex:none; grid-template-columns:44px 1fr 44px; align-items:center; padding:14px 16px 0; }
+    .back { display:grid; width:44px; height:44px; place-items:center; border-radius:50%; }
+    .back:hover { background:var(--wash); }
+    .back svg { width:24px; height:24px; }
+    .page-title { margin:0; color:var(--muted); font-size:13px; font-weight:650; letter-spacing:.08em; line-height:1.4; text-align:center; white-space:nowrap; }
+    .content { flex:1; padding:9px 20px 22px; }
+    .scope { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 10px; color:var(--muted); font-size:11px; line-height:1.4; }
+    .scope span:last-child { color:var(--faint); font-size:10px; letter-spacing:.02em; white-space:nowrap; }
+
+    /* ---------- 02 · four numbers ---------- */
+    .stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:hidden; border:1px solid var(--line); border-radius:16px; }
+    .stat { min-width:0; padding:13px 15px 12px; }
+    .stat:nth-child(odd) { border-right:1px solid var(--line); }
+    .stat:nth-child(-n+2) { border-bottom:1px solid var(--line); }
+    .stat-label { margin:0 0 2px; color:var(--muted); font-size:11px; font-weight:600; letter-spacing:.04em; line-height:1.4; }
+    .stat-value { display:flex; align-items:baseline; gap:4px; margin:0; font-size:34px; font-weight:650; line-height:1.08; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+    .stat-value .unit { color:var(--muted); font-size:12px; font-weight:500; letter-spacing:0; }
+    .stat-value .dash { letter-spacing:0; }
+    .stat-note { margin:4px 0 0; color:var(--muted); font-size:10.5px; line-height:1.4; }
+    .stat-note b { color:var(--ink); font-weight:600; }
+    .mini-days { display:flex; gap:3px; margin-top:8px; }
+    .mini-days i { display:block; flex:1; height:3px; border-radius:99px; background:var(--ink); }
+
+    /* ---------- 03 · 30-day chart ---------- */
+    .section { margin-top:18px; }
+    .section-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:0 0 9px; }
+    .section-head h2 { margin:0; font-size:17px; font-weight:650; letter-spacing:-.02em; line-height:1.3; }
+    .section-aside { color:var(--muted); font-size:11px; line-height:1.4; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .chart-card { padding:11px 12px 10px; border:1px solid var(--line); border-radius:16px; }
+    .legend { display:flex; align-items:center; justify-content:flex-end; gap:14px; margin:0 0 9px; color:var(--muted); font-size:11px; line-height:1.2; }
+    .legend span { display:inline-flex; align-items:center; gap:5px; }
+    .legend i { display:block; width:8px; height:8px; border-radius:2px; }
+    .legend .key-new { background:var(--ink); }
+    .legend .key-review { background:#8c8c82; }
+    .chart-wrap { display:grid; grid-template-columns:18px minmax(0,1fr); gap:6px; align-items:stretch; }
+    .axis { position:relative; height:128px; color:var(--faint); font-size:9px; line-height:1; font-variant-numeric:tabular-nums; }
+    .axis span { position:absolute; right:0; }
+    .axis span:nth-child(1) { top:0; }
+    .axis span:nth-child(2) { top:25%; transform:translateY(-50%); }
+    .axis span:nth-child(3) { top:50%; transform:translateY(-50%); }
+    .axis span:nth-child(4) { top:75%; transform:translateY(-50%); }
+    .axis span:nth-child(5) { top:100%; transform:translateY(-100%); }
+    .plot { position:relative; height:128px; }
+    .gridlines { position:absolute; inset:0; pointer-events:none; }
+    .gridlines i { position:absolute; left:0; right:0; height:1px; background:var(--line); }
+    .gridlines i:nth-child(1) { top:0; }
+    .gridlines i:nth-child(2) { top:25%; }
+    .gridlines i:nth-child(3) { top:50%; }
+    .gridlines i:nth-child(4) { top:75%; }
+    .gridlines i:nth-child(5) { top:100%; }
+    /* Bars are percentages of the 40-word axis so they shrink with the plot on short screens. */
+    .days { position:relative; display:grid; grid-template-columns:repeat(30,minmax(0,1fr)); grid-template-rows:minmax(0,1fr); gap:1.5px; align-items:end; height:100%; }
+    .day { display:flex; height:100%; align-items:flex-end; justify-content:center; }
+    .stack { display:flex; width:100%; min-width:0; flex-direction:column-reverse; overflow:hidden; border-radius:2px 2px 0 0; }
+    .stack i { display:block; width:100%; }
+    .seg-new { background:var(--ink); }
+    .seg-review { background:#8c8c82; }
+    .chart-x { display:flex; justify-content:space-between; margin:6px 0 0 24px; color:var(--faint); font-size:9px; line-height:1.2; font-variant-numeric:tabular-nums; }
+    .chart-foot { margin:8px 0 0; color:var(--muted); font-size:10px; line-height:1.4; }
+
+    /* ---------- 04 · mastery distribution ---------- */
+    .mastery-card { padding:14px 15px 13px; border:1px solid var(--line); border-radius:16px; }
+    .mastery-bar { display:flex; height:13px; overflow:hidden; border-radius:99px; background:var(--wash); }
+    .mastery-bar i { display:block; height:100%; }
+    .seg-learning { background:#a6a69c; }
+    .seg-familiar { background:#6a6a60; }
+    .seg-mastered { background:var(--ink); }
+    .seg-unknown { background:#d8d8ce; box-shadow:inset 0 0 0 1px rgba(25,25,22,.06); }
+    .mastery-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 14px; margin:12px 0 0; padding:0; list-style:none; }
+    .mastery-list li { display:flex; align-items:center; gap:6px; min-width:0; font-size:12px; line-height:1.4; }
+    .m-swatch { display:block; width:8px; height:8px; flex:none; border-radius:2px; }
+    .m-label { font-weight:600; }
+    .m-meta { margin-left:auto; color:var(--muted); font-size:10px; font-variant-numeric:tabular-nums; letter-spacing:.01em; white-space:nowrap; }
+
+    @media (hover:hover) { .back:hover { background:var(--wash); } }
+    @media (max-width:720px) {
+      body { background:var(--paper); }
+      .stage { display:block; min-height:100vh; min-height:100svh; padding:0; }
+      .phone { width:100%; max-width:none; min-height:100vh; min-height:100svh; border:0; border-radius:0; box-shadow:none; }
+    }
+    @media (max-width:360px) {
+      .topline { padding-top:10px; padding-left:12px; padding-right:12px; }
+      .content { padding-left:16px; padding-right:16px; }
+      .stat { padding-left:12px; padding-right:11px; }
+      .chart-card { padding-left:10px; padding-right:10px; }
+      .mastery-card { padding-left:12px; padding-right:12px; }
+      .mastery-list { gap:8px 9px; }
+      .m-meta { font-size:9.5px; }
+    }
+    @media (max-width:340px) {
+      .mastery-list { grid-template-columns:1fr; gap:7px; }
+      .m-meta { font-size:10.5px; }
+    }
+    @media (max-width:720px) and (max-height:820px) {
+      .topline { padding-top:8px; }
+      .content { padding-top:5px; padding-bottom:16px; }
+      .scope { margin-bottom:8px; }
+      .stat { padding-top:10px; padding-bottom:9px; }
+      .stat-value { font-size:31px; }
+      .stat-note { margin-top:2px; }
+      .section { margin-top:14px; }
+      .section-head { margin-bottom:7px; }
+      .chart-card { padding-top:9px; padding-bottom:8px; }
+      .legend { margin-bottom:7px; }
+      .axis, .plot { height:114px; }
+      .chart-foot { margin-top:6px; }
+      .mastery-card { padding-top:11px; padding-bottom:11px; }
+      .mastery-list { margin-top:9px; gap:7px 14px; }
+    }
+    @media (max-width:720px) and (max-height:700px) {
+      .topline { padding-top:4px; }
+      .content { padding-top:3px; padding-bottom:14px; }
+      .scope { margin-bottom:7px; font-size:10px; }
+      .stat { padding-top:8px; padding-bottom:7px; }
+      .stat-label { margin-bottom:0; font-size:10px; }
+      .stat-value { font-size:27px; }
+      .stat-note { margin-top:1px; font-size:10px; }
+      .mini-days { margin-top:5px; }
+      .section { margin-top:11px; }
+      .section-head { margin-bottom:6px; }
+      .chart-card { padding-top:8px; padding-bottom:7px; }
+      .legend { margin-bottom:6px; font-size:10px; }
+      .axis, .plot { height:94px; }
+      .chart-x { margin-top:4px; }
+      .chart-foot { margin-top:5px; font-size:9.5px; }
+      .mastery-card { padding-top:9px; padding-bottom:9px; }
+      .mastery-list { margin-top:7px; gap:5px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- v1 · 2026-12-27 · 待评审静态布局；从「我的」的 查看全部 进入。没有脚本，也没有外接资源。
+       示例数字与首页一致：2026-12-27 今天未学，连续 7 天，最长 12 天，今日新学/复习 0，正确率 —。
+       近 30 天样例：11/28–11/30 为 0；12/1–12/12 连续 12 天；12/13–12/19 中断；12/20–12/26 连续 7 天；12/27 为 0。
+       每根柱：aria-label 是日期、新学、复习的词数。柱高按当天新学+复习的词次，上限刻度 40。
+       正确率口径尚未由产品确认（现实现按当天已提交复习，旧文案含「重来」），这里只显示 — 与今天还没有记录，未写口径。 -->
+  <main class="stage">
+    <section class="phone" aria-label="手机屏幕：学习进度页面布局草案">
+      <header class="topline">
+        <a class="back" href="mobile-me-v1.html" aria-label="返回上一页">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </a>
+        <h1 class="page-title">学习进度</h1>
+        <span aria-hidden="true"></span>
+      </header>
+
+      <div class="content">
+        <p class="scope"><span>统计截至 12 月 27 日</span><span>Asia/Shanghai</span></p>
+        <section class="stats" aria-label="今日学习数字">
+          <article class="stat">
+            <p class="stat-label">连续学习</p>
+            <p class="stat-value">7<span class="unit">天</span></p>
+            <p class="stat-note">最长 <b>12 天</b> · 今天还没学习</p>
+            <div class="mini-days" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </article>
+          <article class="stat">
+            <p class="stat-label">今日新学</p>
+            <p class="stat-value">0<span class="unit">词</span></p>
+            <p class="stat-note">每日任务上限 <b>20 词</b></p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">今日复习</p>
+            <p class="stat-value">0<span class="unit">词</span></p>
+            <p class="stat-note">已完成 <b>0 / 20 词</b></p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">正确率</p>
+            <p class="stat-value"><span class="dash">—</span></p>
+            <p class="stat-note">今天还没有记录</p>
+          </article>
+        </section>
+
+        <section class="section" aria-labelledby="activity-title">
+          <div class="section-head">
+            <h2 id="activity-title">近 30 天</h2>
+            <span class="section-aside">11.28 – 12.27</span>
+          </div>
+          <div class="chart-card">
+            <div class="legend"><span><i class="key-new" aria-hidden="true"></i>新学</span><span><i class="key-review" aria-hidden="true"></i>复习</span></div>
+            <div class="chart-wrap">
+              <div class="axis" aria-hidden="true"><span>40</span><span>30</span><span>20</span><span>10</span><span>0</span></div>
+              <div class="plot">
+                <div class="gridlines" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="days" aria-label="近 30 天每日新学与复习词次，可逐日读取">
+            <div class="day" role="img" aria-label="11 月 28 日：新学 0 词，复习 0 词"><span class="stack"></span></div>
+            <div class="day" role="img" aria-label="11 月 29 日：新学 0 词，复习 0 词"><span class="stack"></span></div>
+            <div class="day" role="img" aria-label="11 月 30 日：新学 0 词，复习 0 词"><span class="stack"></span></div>
+            <div class="day" role="img" aria-label="12 月 1 日：新学 9 词，复习 0 词"><span class="stack" style="height:22.5%"><i class="seg-new" style="height:22.5%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 2 日：新学 12 词，复习 4 词"><span class="stack" style="height:40%"><i class="seg-new" style="height:30%"></i><i class="seg-review" style="height:10%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 3 日：新学 8 词，复习 10 词"><span class="stack" style="height:45%"><i class="seg-new" style="height:20%"></i><i class="seg-review" style="height:25%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 4 日：新学 14 词，复习 12 词"><span class="stack" style="height:65%"><i class="seg-new" style="height:35%"></i><i class="seg-review" style="height:30%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 5 日：新学 11 词，复习 7 词"><span class="stack" style="height:45%"><i class="seg-new" style="height:27.5%"></i><i class="seg-review" style="height:17.5%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 6 日：新学 7 词，复习 16 词"><span class="stack" style="height:57.5%"><i class="seg-new" style="height:17.5%"></i><i class="seg-review" style="height:40%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 7 日：新学 13 词，复习 12 词"><span class="stack" style="height:62.5%"><i class="seg-new" style="height:32.5%"></i><i class="seg-review" style="height:30%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 8 日：新学 12 词，复习 18 词"><span class="stack" style="height:75%"><i class="seg-new" style="height:30%"></i><i class="seg-review" style="height:45%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 9 日：新学 10 词，复习 11 词"><span class="stack" style="height:52.5%"><i class="seg-new" style="height:25%"></i><i class="seg-review" style="height:27.5%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 10 日：新学 15 词，复习 14 词"><span class="stack" style="height:72.5%"><i class="seg-new" style="height:37.5%"></i><i class="seg-review" style="height:35%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 11 日：新学 8 词，复习 18 词"><span class="stack" style="height:65%"><i class="seg-new" style="height:20%"></i><i class="seg-review" style="height:45%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 12 日：新学 12 词，复习 15 词"><span class="stack" style="height:67.5%"><i class="seg-new" style="height:30%"></i><i class="seg-review" style="height:37.5%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 13 日：新学 0 词，复习 0 词"><span class="stack"></span></div>
+            <div class="day" role="img" aria-label="12 月 14 日：新学 0 词，复习 0 词"><span class="stack"></span></div>
+            <div class="day" role="img" aria-label="12 月 15 日：新学 0 词，复习 0 词"><span class="stack"></span></div>
+            <div class="day" role="img" aria-label="12 月 16 日：新学 0 词，复习 0 词"><span class="stack"></span></div>
+            <div class="day" role="img" aria-label="12 月 17 日：新学 0 词，复习 0 词"><span class="stack"></span></div>
+            <div class="day" role="img" aria-label="12 月 18 日：新学 0 词，复习 0 词"><span class="stack"></span></div>
+            <div class="day" role="img" aria-label="12 月 19 日：新学 0 词，复习 0 词"><span class="stack"></span></div>
+            <div class="day" role="img" aria-label="12 月 20 日：新学 10 词，复习 20 词"><span class="stack" style="height:75%"><i class="seg-new" style="height:25%"></i><i class="seg-review" style="height:50%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 21 日：新学 12 词，复习 16 词"><span class="stack" style="height:70%"><i class="seg-new" style="height:30%"></i><i class="seg-review" style="height:40%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 22 日：新学 9 词，复习 22 词"><span class="stack" style="height:77.5%"><i class="seg-new" style="height:22.5%"></i><i class="seg-review" style="height:55%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 23 日：新学 14 词，复习 18 词"><span class="stack" style="height:80%"><i class="seg-new" style="height:35%"></i><i class="seg-review" style="height:45%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 24 日：新学 8 词，复习 24 词"><span class="stack" style="height:80%"><i class="seg-new" style="height:20%"></i><i class="seg-review" style="height:60%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 25 日：新学 11 词，复习 20 词"><span class="stack" style="height:77.5%"><i class="seg-new" style="height:27.5%"></i><i class="seg-review" style="height:50%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 26 日：新学 12 词，复习 24 词"><span class="stack" style="height:90%"><i class="seg-new" style="height:30%"></i><i class="seg-review" style="height:60%"></i></span></div>
+            <div class="day" role="img" aria-label="12 月 27 日：新学 0 词，复习 0 词"><span class="stack"></span></div>
+                </div>
+              </div>
+            </div>
+            <div class="chart-x" aria-hidden="true"><span>11.28</span><span>12.08</span><span>12.18</span><span>12.27</span></div>
+            <p class="chart-foot">每根柱高是当天新学和复习加起来的词次。</p>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="mastery-title">
+          <div class="section-head">
+            <h2 id="mastery-title">掌握度分布</h2>
+            <span class="section-aside">共 48 词</span>
+          </div>
+          <div class="mastery-card">
+            <div class="mastery-bar" role="img" aria-label="掌握度分布：学习中 14 词 29.2%，熟悉 12 词 25.0%，已掌握 17 词 35.4%，未知 5 词 10.4%">
+              <i class="seg-learning" style="width:29.2%"></i><i class="seg-familiar" style="width:25%"></i><i class="seg-mastered" style="width:35.4%"></i><i class="seg-unknown" style="width:10.4%"></i>
+            </div>
+            <ul class="mastery-list" aria-label="掌握度各阶段词数与占比">
+              <li><span class="m-swatch seg-learning" aria-hidden="true"></span><span class="m-label">学习中</span><span class="m-meta">14 词 · 29.2%</span></li>
+              <li><span class="m-swatch seg-familiar" aria-hidden="true"></span><span class="m-label">熟悉</span><span class="m-meta">12 词 · 25.0%</span></li>
+              <li><span class="m-swatch seg-mastered" aria-hidden="true"></span><span class="m-label">已掌握</span><span class="m-meta">17 词 · 35.4%</span></li>
+              <li><span class="m-swatch seg-unknown" aria-hidden="true"></span><span class="m-label">未知</span><span class="m-meta">5 词 · 10.4%</span></li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

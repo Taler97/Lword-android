@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Retain 手机阅读详细页 v1：轻点正文里的 recommended 后，先显示只含单词、词形和释义的紧凑悬浮窗；点「单词详细页」再展开与句子拆解同款的底部 sheet。">
+  <title>点击查词 · 手机阅读详细页 v1 · Retain</title>
+  <style>
+    :root {
+      --paper: #ffffff;
+      --wash: #f5f5f1;
+      --canvas: #e8e8e3;
+      --ink: #191917;
+      --muted: #62625a;
+      --faint: #8d8d83;
+      --line: #c8c8bc;
+      --line-strong: #74746a;
+      --sans: "Aptos", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      min-height: 100vh; margin: 0; background: var(--canvas); color: var(--ink);
+      font-family: var(--sans); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+    }
+    button { appearance: none; border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+    svg { display: block; }
+    :where(button, .detail-btn, .sheet-close, .tab):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+    /* 桌面只看 390×844 手机画板；手机宽度下铺满 100svh。 */
+    .stage { display: grid; min-height: 100vh; place-items: center; padding: 32px 24px; }
+    .phone {
+      position: relative; width: 390px; max-width: 100%; height: 844px; overflow: clip;
+      background: var(--paper); border: 1px solid var(--line-strong); border-radius: 30px;
+      box-shadow: 0 14px 38px rgba(25, 25, 22, .11);
+    }
+
+    /* ---------- 01 · 底下的阅读页（静态上下文，inert 不可交互） ---------- */
+    .reader-context { position: absolute; inset: 0; background: var(--paper); }
+    .reading-chrome { position: relative; z-index: 1; background: var(--paper); }
+    .reading-progress { height: 2px; background: var(--line); }
+    .reading-progress span { display: block; height: 100%; background: var(--ink); }
+    .topbar {
+      display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center;
+      min-height: 52px; padding: 0 8px; border-bottom: 1px solid var(--line);
+    }
+    .icon-btn { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 50%; }
+    .icon-btn svg { width: 23px; height: 23px; }
+    .topbar-title {
+      justify-self: center; max-width: 100%; margin: 0; overflow: hidden; text-overflow: ellipsis;
+      color: var(--muted); font-size: 13px; font-weight: 650; letter-spacing: .01em; line-height: 1.4; white-space: nowrap;
+    }
+    .context-copy { padding: 21px 20px 0; }
+    .context-kicker { margin: 0 0 5px; color: var(--muted); font-size: 11px; font-weight: 650; line-height: 1.4; letter-spacing: .08em; }
+    .context-copy p[lang] {
+      margin: 0; font-family: var(--serif); font-size: 17.5px; line-height: 1.78;
+      letter-spacing: .001em; text-wrap: pretty;
+    }
+    .context-copy p[lang] + p[lang] { margin-top: 1.1em; }
+    .picked {
+      padding: 1px 0; border-bottom: 2px solid var(--ink); border-radius: 2px;
+      background: #e8e8df; color: var(--ink);
+    }
+    .context-copy p[lang]:last-child { color: var(--muted); }
+
+    /* ---------- 02 · 遮罩与紧凑查词窗 ---------- */
+    .state-input {
+      position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+      clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+    }
+    .scrim { position: absolute; z-index: 30; inset: 0; background: rgba(25, 25, 22, .4); }
+    #lookup-detail:checked ~ .scrim { background: rgba(25, 25, 22, .48); }
+
+    /* 正常高度：在示例词下方 15px 的区域内上下居中；≤760px 高的矮屏在下方媒体查询中改为从 12px 起。 */
+    .lookup-layer {
+      position: absolute; z-index: 40; top: 172px; right: 0; bottom: 12px; left: 0;
+      display: flex; align-items: center; justify-content: center; pointer-events: none;
+    }
+    #lookup-detail:checked ~ .lookup-layer { display: none; }
+    .lookup-window {
+      width: min(304px, calc(100% - 32px)); max-height: 100%; flex: none; overflow-y: auto;
+      overscroll-behavior: contain; padding: 12px 14px calc(13px + env(safe-area-inset-bottom, 0px));
+      background: var(--paper); border: 1px solid var(--line-strong); border-radius: 20px;
+      box-shadow: 0 16px 36px rgba(25, 25, 22, .2), 0 2px 8px rgba(25, 25, 22, .08);
+      pointer-events: auto; scrollbar-width: thin;
+    }
+    .lookup-head { position: relative; padding: 0 44px 0 0; }
+    .lookup-title { margin: 0; font-size: clamp(27px, 8.5vw, 31px); font-weight: 650; line-height: 1.08; letter-spacing: -.035em; overflow-wrap: normal; }
+    .lookup-close {
+      position: absolute; top: -8px; right: -8px; display: grid; width: 44px; height: 44px;
+      place-items: center; border-radius: 50%; background: var(--paper);
+    }
+    .lookup-close:hover { background: var(--wash); }
+    .lookup-close svg { width: 18px; height: 18px; }
+
+    .word-form {
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 4px; margin-top: 3px;
+      color: var(--muted); font-size: 11px; line-height: 1.35;
+    }
+    .form-caption { margin-right: 2px; color: var(--muted); font-size: 10.5px; font-weight: 650; letter-spacing: .04em; }
+    .form-source, .form-lemma { font-size: 12.5px; }
+    .form-source { color: var(--ink); }
+    .form-arrow { color: var(--faint); font-size: 12px; }
+    .form-lemma { color: var(--ink); font-weight: 650; }
+    .form-tag { margin-left: auto; color: var(--muted); font-size: 10.5px; line-height: 1.35; white-space: nowrap; }
+
+    .definitions { margin-top: 8px; }
+    .definitions-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 3px; border-bottom: 1px solid var(--ink); }
+    .definitions-head h3 { margin: 0; font-size: 13px; font-weight: 650; line-height: 1.3; letter-spacing: -.01em; }
+    .definitions-meta { color: var(--muted); font-size: 10px; line-height: 1.35; white-space: nowrap; }
+    .meanings { margin: 0; padding: 0; list-style: none; }
+    .meanings li { display: grid; grid-template-columns: 14px minmax(0, 1fr); column-gap: 4px; padding: 5px 0; }
+    .meanings li + li { border-top: 1px solid var(--line); }
+    .lookup-window .sense-no { padding-top: 2px; color: var(--faint); font-size: 10px; font-weight: 650; line-height: 1.35; font-variant-numeric: tabular-nums; }
+    .lookup-window .sense-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 5px; margin: 0; }
+    .sense-pos { display: inline-block; padding: 0 3px; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); font-family: var(--serif); font-size: 9.5px; line-height: 1.2; }
+    .sense-text { color: var(--ink); font-size: 16px; font-weight: 630; line-height: 1.35; letter-spacing: -.01em; }
+    .lookup-actions { margin-top: 8px; padding-top: 9px; border-top: 1px solid var(--line); }
+    .detail-btn {
+      display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 999px; background: var(--ink); color: var(--paper);
+      font-size: 15px; font-weight: 650; line-height: 1.3; cursor: pointer; user-select: none;
+    }
+    .detail-btn:hover { background: #2c2c28; }
+    .detail-btn svg { width: 17px; height: 17px; flex: none; }
+
+    /* ---------- 03 · 单词详细页：与句子拆解相同的底部 sheet ---------- */
+    .detail-layer { display: none; position: absolute; z-index: 40; inset: 0; pointer-events: none; }
+    #lookup-detail:checked ~ .detail-layer { display: block; }
+    .detail-sheet {
+      position: absolute; z-index: 40; right: 0; bottom: 0; left: 0; height: 84%; max-height: 88%; overflow-y: auto;
+      scroll-padding-top: 60px; overscroll-behavior: contain;
+      padding: 0 20px calc(15px + env(safe-area-inset-bottom, 0px));
+      background: var(--paper); border-top: 1px solid var(--line-strong); border-radius: 26px 26px 0 0;
+      box-shadow: 0 -20px 55px rgba(25, 25, 22, .25); scrollbar-width: thin; pointer-events: auto;
+    }
+    .handle { width: 36px; height: 4px; margin: 9px auto 0; border-radius: 99px; background: var(--line-strong); }
+    .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-top: 8px; }
+    .sheet-eyebrow { margin: 0 0 3px; color: var(--muted); font-size: 10.5px; font-weight: 650; line-height: 1.35; letter-spacing: .08em; }
+    .sheet-title { margin: 0; font-size: clamp(27px, 8vw, 31px); line-height: 1.15; font-weight: 650; letter-spacing: -.03em; }
+    .sheet-close {
+      display: grid; flex: none; width: 44px; height: 44px; margin: -7px -9px -2px 0;
+      place-items: center; border-radius: 50%; cursor: pointer;
+    }
+    .sheet-close:hover { background: var(--wash); }
+    .sheet-close svg { width: 18px; height: 18px; }
+
+    .pron-row { display: flex; align-items: center; gap: 6px; margin-top: 0; min-height: 44px; }
+    .pronunciation { display: flex; flex: 1; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 0; padding: 0; }
+    .pron-item { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+    .pron-label { color: var(--faint); font-size: 9.5px; font-weight: 650; letter-spacing: .04em; }
+    .pron-value { color: var(--ink); font-family: var(--serif); font-size: 13.5px; line-height: 1.4; }
+    .speak-btn { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; }
+    .speak-btn:hover { background: var(--wash); }
+    .speak-btn svg { width: 19px; height: 19px; }
+
+    .facts { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 0; padding: 0; list-style: none; }
+    .facts li { padding: 1px 8px 2px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); font-size: 12px; font-weight: 550; line-height: 1.45; }
+    .facts .frequency { display: inline-flex; align-items: center; gap: 5px; }
+    .stars { color: var(--ink); font-size: 14px; line-height: 1.15; letter-spacing: .04em; white-space: nowrap; }
+    .stars .off { color: var(--line-strong); }
+
+    .meaning-block { margin-top: 9px; border: 1px solid var(--ink); border-radius: 18px; background: var(--paper); overflow: clip; }
+    .meaning-head { display: flex; align-items: baseline; gap: 8px; padding: 8px 14px 5px; border-bottom: 1px solid var(--line); }
+    .meaning-head h3 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.01em; line-height: 1.35; }
+    .meaning-meta { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 550; line-height: 1.5; }
+    .senses { margin: 0; padding: 0 14px 8px; list-style: none; }
+    .sense { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 6px; padding: 7px 0; }
+    .sense + .sense { border-top: 1px solid var(--line); }
+    .detail-sheet .sense-no { padding-top: 2px; color: var(--muted); font-size: 13px; font-weight: 650; line-height: 1.8; font-variant-numeric: tabular-nums; }
+    .sense-line { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; }
+    .pos { display: inline-flex; align-items: center; padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--muted); font-size: 12.5px; font-style: italic; font-weight: 650; line-height: 1.45; }
+    .sense-zh { font-size: 18.5px; font-weight: 650; letter-spacing: -.01em; line-height: 1.4; }
+    .sense-en { margin: 3px 0 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+
+    .detail-tabs { margin-top: 10px; }
+    .tab-input {
+      position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+      clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+    }
+    .tab-row {
+      position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+      padding: 4px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--wash); box-shadow: 0 3px 0 var(--paper);
+    }
+    .tab {
+      display: flex; min-width: 0; min-height: 44px; align-items: center; justify-content: center; padding: 0 4px;
+      border-radius: 12px; color: var(--muted); font-size: clamp(12.5px, 3.45vw, 14.5px); font-weight: 630;
+      letter-spacing: -.01em; line-height: 1.1; text-align: center; white-space: nowrap; cursor: pointer; user-select: none;
+    }
+    @media (hover: hover) { .tab:hover { background: #ecece4; } }
+    #tab-example:checked ~ .tab-row label[for="tab-example"],
+    #tab-forms:checked ~ .tab-row label[for="tab-forms"],
+    #tab-root:checked ~ .tab-row label[for="tab-root"],
+    #tab-relation:checked ~ .tab-row label[for="tab-relation"] { background: var(--ink); color: var(--paper); font-weight: 650; }
+    #tab-example:focus-visible ~ .tab-row label[for="tab-example"],
+    #tab-forms:focus-visible ~ .tab-row label[for="tab-forms"],
+    #tab-root:focus-visible ~ .tab-row label[for="tab-root"],
+    #tab-relation:focus-visible ~ .tab-row label[for="tab-relation"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .panel { display: none; padding-top: 10px; }
+    #tab-example:checked ~ .panels #panel-example,
+    #tab-forms:checked ~ .panels #panel-forms,
+    #tab-root:checked ~ .panels #panel-root,
+    #tab-relation:checked ~ .panels #panel-relation { display: block; }
+    .panel-head { display: flex; align-items: baseline; gap: 8px; padding-bottom: 5px; border-bottom: 1px solid var(--ink); }
+    .panel-head h4 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; }
+    .panel-meta { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 550; line-height: 1.5; }
+
+    .examples { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+    .example { margin: 0; padding: 8px 11px 7px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+    .example-en { margin: 0; font-size: 16px; font-weight: 520; letter-spacing: -.005em; line-height: 1.45; }
+    .example-zh { margin: 3px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+    .hit { padding: 0 1px; color: inherit; font-weight: 650; background: linear-gradient(transparent 62%, var(--line) 62%); text-decoration: none; }
+
+    .forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+    .form { display: flex; min-width: 0; flex-direction: column; gap: 1px; padding: 6px 10px 7px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+    .form-word { overflow-wrap: anywhere; font-size: 15px; font-weight: 650; line-height: 1.45; }
+    .form-label { color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+
+    .root-card { margin: 8px 0 0; padding: 10px 12px 11px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--wash); }
+    .root-head { display: flex; align-items: baseline; gap: 9px; margin-bottom: 5px; }
+    .root-chip { display: inline-flex; padding: 2px 8px 3px; border-radius: 8px; background: var(--ink); color: var(--paper); font-size: 15px; font-weight: 650; line-height: 1.45; }
+    .root-meaning { font-size: 17px; font-weight: 650; line-height: 1.45; }
+    .root-origin { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+    .relation-groups { display: grid; gap: 7px; margin-top: 8px; }
+    .relation-group { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; align-items: start; }
+    .relation-label { margin: 1px 0 0; color: var(--muted); font-size: 12.5px; font-weight: 650; letter-spacing: .03em; line-height: 1.8; }
+    .relation-list { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; }
+    .relation-item { display: inline-flex; align-items: baseline; gap: 5px; font-size: 15px; line-height: 1.55; }
+    .relation-item strong { font-weight: 650; letter-spacing: -.005em; }
+    .relation-item span { color: var(--muted); font-size: 12.5px; }
+
+    .save-area { margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .save-btn {
+      display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 15px; font-weight: 650; line-height: 1.3; cursor: pointer;
+    }
+    .save-btn svg { width: 16px; height: 16px; flex: none; }
+    .save-added { display: none; align-items: center; justify-content: center; gap: 8px; }
+    .save-unadded { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .save-hint { margin: 3px 0 0; color: var(--muted); font-size: 10.5px; line-height: 1.35; text-align: center; }
+    .hint-after { display: none; }
+    #lookup-added:checked ~ .detail-layer .save-unadded { display: none; }
+    #lookup-added:checked ~ .detail-layer .save-added { display: inline-flex; }
+    #lookup-added:checked ~ .detail-layer .save-btn { pointer-events: none; background: var(--wash); border: 1px solid var(--line-strong); color: var(--muted); }
+    #lookup-added:checked ~ .detail-layer .hint-before { display: none; }
+    #lookup-added:checked ~ .detail-layer .hint-after { display: inline; }
+    #lookup-added:focus-visible ~ .detail-layer .save-btn { outline: 2px solid var(--ink); outline-offset: 3px; }
+    #lookup-detail:focus-visible ~ .lookup-layer .detail-btn { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+    @media (max-width: 720px) {
+      body { background: var(--paper); }
+      .stage { display: block; min-height: 100vh; min-height: 100svh; padding: 0; }
+      .phone { width: 100%; max-width: none; height: 100vh; height: 100svh; border: 0; border-radius: 0; box-shadow: none; }
+    }
+
+    @media (max-height: 760px) {
+      .lookup-layer { top: 12px; }
+    }
+
+    @media (max-width: 360px) {
+      .context-copy { padding-left: 16px; padding-right: 16px; }
+      .lookup-close { right: -6px; }
+      .lookup-title { letter-spacing: -.04em; }
+      .sense-text { font-size: 15px; }
+      .form-tag { margin-left: 0; flex-basis: 100%; }
+      .detail-sheet { padding-left: 16px; padding-right: 16px; }
+      .tab-row { gap: 3px; padding: 3px; }
+      .tab { padding-left: 2px; padding-right: 2px; }
+      .sheet-close { margin-right: -7px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+  <!-- v1 · 2026-12-26 · 手机阅读详细页的「轻点查词」状态。正常高度下，紧凑窗在示例词下方的层内上下居中，四周至少留 12px。
+       窗内只保留单词 recommended、词形 recommended → recommend（过去式 / 过去分词）、两个简短释义，以及唯一主操作「单词详细页」。
+       音标、朗读、句内引文都收起；「加入生词本」也只在展开后的详细页里出现。
+       主操作对应上方隐藏的原生 radio：切到详细页后，原窗隐藏；详细页是跟句子拆解同宽的 84% 高底部 sheet，关闭回到紧凑查词窗。
+       详细页四个原生 radio 页签依次是 例句／词形／词根／近反义词，默认例句；加入生词本仍可静态切到已加入。
+       只做静态布局：示例词取 recommend 的屈折形式 recommended；未命中 / 加载中 / 请求失败 / 重试等分支不在这张稿里。 -->
+  <main class="stage">
+    <section class="phone" aria-label="手机屏幕：简明查词悬浮窗与点击单词详细页后的底部下滑页布局草案">
+      <div class="reader-context" aria-hidden="true" inert>
+        <div class="reading-chrome">
+          <div class="reading-progress"><span style="width:33%"></span></div>
+          <div class="topbar">
+            <span class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m0 0 7-7m-7 7 7 7"/></svg></span>
+            <p class="topbar-title">The Shape of a Sentence</p>
+            <span class="icon-btn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></span>
+          </div>
+        </div>
+        <div class="context-copy">
+          <p class="context-kicker">第 2 段</p>
+          <p lang="en">The book that I bought yesterday, which was <span class="picked">recommended</span> by my teacher, is very useful because it explains grammar clearly.</p>
+          <p lang="en">Notice that the sentence is really a small structure. The book is the subject, and is very useful is what the writer says about it.</p>
+        </div>
+      </div>
+
+      <input class="state-input" type="radio" name="lookup-view" id="lookup-summary" checked>
+      <input class="state-input" type="radio" name="lookup-view" id="lookup-detail">
+      <input class="state-input" type="checkbox" id="lookup-added">
+      <div class="scrim" aria-hidden="true"></div>
+
+      <div class="lookup-layer">
+        <section class="lookup-window" role="dialog" aria-modal="true" aria-labelledby="lookup-word">
+          <header class="lookup-head">
+            <h2 class="lookup-title" lang="en" id="lookup-word">recommended</h2>
+            <button class="lookup-close" type="button" aria-label="关闭查词">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </header>
+
+          <div class="word-form">
+            <span class="form-caption">词形</span>
+            <span class="form-source" lang="en">recommended</span>
+            <span class="form-arrow" aria-hidden="true">→</span>
+            <strong class="form-lemma" lang="en">recommend</strong>
+            <span class="form-tag">过去式 / 过去分词</span>
+          </div>
+
+          <section class="definitions" aria-labelledby="definition-title">
+            <div class="definitions-head"><h3 id="definition-title">释义</h3><span class="definitions-meta">2 个义项</span></div>
+            <ol class="meanings">
+              <li><span class="sense-no" aria-hidden="true">1</span><p class="sense-main"><span class="sense-pos" lang="en">v.</span><span class="sense-text">推荐；举荐</span></p></li>
+              <li><span class="sense-no" aria-hidden="true">2</span><p class="sense-main"><span class="sense-pos" lang="en">v.</span><span class="sense-text">建议；劝告</span></p></li>
+            </ol>
+          </section>
+
+          <footer class="lookup-actions">
+            <label class="detail-btn" for="lookup-detail" aria-haspopup="dialog">单词详细页
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+            </label>
+          </footer>
+        </section>
+      </div>
+
+      <div class="detail-layer">
+        <section class="detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+          <div class="handle" aria-hidden="true"></div>
+          <header class="sheet-head">
+            <div>
+              <p class="sheet-eyebrow">单词详细页</p>
+              <h2 class="sheet-title" lang="en" id="detail-title">recommend</h2>
+            </div>
+            <label class="sheet-close" for="lookup-summary" role="button" tabindex="0" aria-label="关闭单词详细页，返回查词">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </label>
+          </header>
+
+          <div class="pron-row">
+            <p class="pronunciation" aria-label="发音">
+              <span class="pron-item"><span class="pron-label">UK</span><span class="pron-value" lang="en">/ˌrek.əˈmend/</span></span>
+              <span class="pron-item"><span class="pron-label">US</span><span class="pron-value" lang="en">/ˌrek.əˈmend/</span></span>
+            </p>
+            <button class="speak-btn" type="button" aria-label="朗读 recommend">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.1l4.2 3.6V5.9L7.1 9.5H4Z"/><path d="M15 9.2a4.2 4.2 0 0 1 0 5.6M17.7 6.4a8 8 0 0 1 0 11.2"/></svg>
+            </button>
+          </div>
+
+          <ul class="facts" aria-label="词频与标签">
+            <li class="frequency"><span>词频</span><span class="stars" role="img" aria-label="4 星，最高 5 星"><span aria-hidden="true">★★★★</span><span class="off" aria-hidden="true">☆</span></span></li>
+            <li>CET-4</li>
+            <li>考研</li>
+          </ul>
+
+          <section class="meaning-block" aria-labelledby="detail-meaning-title">
+            <div class="meaning-head"><h3 id="detail-meaning-title">释义</h3><span class="meaning-meta">2 个义项</span></div>
+            <ol class="senses">
+              <li class="sense"><span class="sense-no" aria-hidden="true">1</span><div class="sense-main"><div class="sense-line"><span class="pos" lang="en">v.</span><span class="sense-zh">推荐；举荐</span></div><p class="sense-en" lang="en">to suggest that someone or something is suitable or good</p></div></li>
+              <li class="sense"><span class="sense-no" aria-hidden="true">2</span><div class="sense-main"><div class="sense-line"><span class="pos" lang="en">v.</span><span class="sense-zh">建议；劝告</span></div><p class="sense-en" lang="en">to advise someone to do something</p></div></li>
+            </ol>
+          </section>
+
+          <div class="detail-tabs">
+            <input class="tab-input" type="radio" name="detail-tab" id="tab-example" checked>
+            <input class="tab-input" type="radio" name="detail-tab" id="tab-forms">
+            <input class="tab-input" type="radio" name="detail-tab" id="tab-root">
+            <input class="tab-input" type="radio" name="detail-tab" id="tab-relation">
+            <div class="tab-row" role="group" aria-label="单词详细内容页签">
+              <label class="tab" for="tab-example">例句</label>
+              <label class="tab" for="tab-forms">词形</label>
+              <label class="tab" for="tab-root">词根</label>
+              <label class="tab" for="tab-relation">近反义词</label>
+            </div>
+
+            <div class="panels">
+              <section class="panel" id="panel-example" aria-labelledby="example-heading">
+                <div class="panel-head"><h4 id="example-heading">例句</h4><span class="panel-meta">2 条例句</span></div>
+                <ul class="examples">
+                  <li class="example"><p class="example-en" lang="en">I would <mark class="hit">recommend</mark> this book to anyone who loves language.</p><p class="example-zh">我会把这本书推荐给任何热爱语言的人。</p></li>
+                  <li class="example"><p class="example-en" lang="en">The doctor <mark class="hit">recommended</mark> taking a short walk after dinner.</p><p class="example-zh">医生建议晚饭后散散步。</p></li>
+                </ul>
+              </section>
+
+              <section class="panel" id="panel-forms" aria-labelledby="forms-heading">
+                <div class="panel-head"><h4 id="forms-heading">词形</h4><span class="panel-meta">4 个词形</span></div>
+                <ul class="forms">
+                  <li class="form"><span class="form-word" lang="en">recommends</span><span class="form-label">第三人称单数</span></li>
+                  <li class="form"><span class="form-word" lang="en">recommended</span><span class="form-label">过去式 / 过去分词</span></li>
+                  <li class="form"><span class="form-word" lang="en">recommending</span><span class="form-label">现在分词</span></li>
+                  <li class="form"><span class="form-word" lang="en">recommendation</span><span class="form-label">名词</span></li>
+                </ul>
+              </section>
+
+              <section class="panel" id="panel-root" aria-labelledby="root-heading">
+                <div class="panel-head"><h4 id="root-heading">词根</h4><span class="panel-meta">1 个词根</span></div>
+                <div class="root-card">
+                  <div class="root-head"><span class="root-chip" lang="en">commend</span><span class="root-meaning">称赞；托付</span></div>
+                  <p class="root-origin"><span lang="en">re-</span>（一再）+ <span lang="en">commend</span>（称赞；托付）。一再称赞一个人，就是把这个人推荐给别人。</p>
+                </div>
+              </section>
+
+              <section class="panel" id="panel-relation" aria-labelledby="relation-heading">
+                <div class="panel-head"><h4 id="relation-heading">近反义词</h4><span class="panel-meta">近义 / 反义</span></div>
+                <div class="relation-groups">
+                  <div class="relation-group">
+                    <h5 class="relation-label">近义</h5>
+                    <ul class="relation-list" aria-label="近义词">
+                      <li class="relation-item"><strong lang="en">suggest</strong><span>建议</span></li>
+                      <li class="relation-item"><strong lang="en">endorse</strong><span>支持；认可</span></li>
+                      <li class="relation-item"><strong lang="en">advise</strong><span>劝告</span></li>
+                    </ul>
+                  </div>
+                  <div class="relation-group">
+                    <h5 class="relation-label">反义</h5>
+                    <ul class="relation-list" aria-label="反义词">
+                      <li class="relation-item"><strong lang="en">discourage</strong><span>劝阻</span></li>
+                      <li class="relation-item"><strong lang="en">dissuade</strong><span>劝止</span></li>
+                      <li class="relation-item"><strong lang="en">oppose</strong><span>反对</span></li>
+                    </ul>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <footer class="save-area">
+            <label class="save-btn" for="lookup-added">
+              <span class="save-unadded"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>加入生词本</span>
+              <span class="save-added"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.4 4.4L19 7.2"/></svg>已加入生词本</span>
+            </label>
+            <p class="save-hint"><span class="hint-before">加入后可在生词本里复习。</span><span class="hint-after">已在生词本里，可以继续阅读。</span></p>
+          </footer>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

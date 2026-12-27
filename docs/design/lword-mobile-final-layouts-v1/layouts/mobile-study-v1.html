@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Retain 手机学习流程 v1：按草图重排看词作答主态的静态布局草案，沿用首页 v1 白纸灰阶风格，底部为从左到右红到蓝渐变；不接实际交互。">
+  <title>看词作答 · 手机学习流程 v1 · Retain</title>
+  <style>
+    :root {
+      --paper: #ffffff;
+      --wash: #f5f5f1;
+      --canvas: #e8e8e3;
+      --ink: #191917;
+      --muted: #62625a;
+      --line: #c8c8bc;
+      --line-strong: #74746a;
+      --radius: 20px;
+      --time-blue: #2f5d8a;
+      --time-red: #c1493e;
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: "Aptos", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { appearance: none; border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+    svg { display: block; }
+    :where(button):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* 桌面只看一张手机画板；手机上铺满当前视口。 */
+    .stage { display: grid; min-height: 100vh; place-items: center; padding: 32px 24px; }
+    .phone {
+      display: flex;
+      width: 390px;
+      max-width: 100%;
+      min-height: 844px;
+      flex-direction: column;
+      overflow: clip;
+      border: 1px solid var(--line-strong);
+      border-radius: 30px;
+      background: var(--paper);
+      box-shadow: 0 14px 38px rgba(25, 25, 22, .11);
+    }
+
+    /* ---------- 01 · one-word answer screen ---------- */
+    .study {
+      display: flex;
+      width: 100%;
+      max-width: 430px;
+      min-height: 0;
+      flex: 1;
+      flex-direction: column;
+      margin: 0 auto;
+      padding: 20px 20px 0;
+    }
+    .topline { display: grid; flex: none; grid-template-columns: 44px 1fr 44px; align-items: center; order: 1; }
+    .back { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 50%; }
+    .back svg { width: 26px; height: 26px; }
+    .count {
+      display: inline-flex;
+      align-items: center;
+      justify-self: center;
+      min-height: 40px;
+      padding: 1px 17px 0;
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      background: var(--paper);
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: .01em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 秒了是选项，不是说明文字；按草图放在词卡右上方的独立一行。 */
+    .skip {
+      align-self: flex-end;
+      order: 2;
+      min-width: 68px;
+      min-height: 44px;
+      margin-top: 18px;
+      padding: 0 17px;
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      background: var(--paper);
+      font-size: 16px;
+      font-weight: 650;
+      line-height: 1;
+    }
+
+    /* 只露一个词，不露音标、释义或提示语。 */
+    .word-card {
+      display: flex;
+      flex: none;
+      align-items: center;
+      min-height: 96px;
+      margin-top: 14px;
+      padding: 16px 22px;
+      border: 1px solid var(--ink);
+      border-radius: var(--radius);
+      background: var(--paper);
+      order: 3;
+    }
+    .word {
+      max-width: 100%;
+      margin: 0;
+      overflow-wrap: anywhere;
+      font-family: inherit;
+      font-size: clamp(36px, 11vw, 47px);
+      font-weight: 650;
+      letter-spacing: -.03em;
+      line-height: 1.35;
+    }
+
+    /* 两个等宽同级选项：不知道在左，知道在右；中间留白把它们拉开。 */
+    .choices {
+      display: grid;
+      flex: none;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(48px, 20vw, 84px);
+      margin-top: auto;
+      padding: 0 4px;
+      order: 4;
+    }
+    .choice {
+      min-width: 0;
+      min-height: 56px;
+      padding: 0 10px;
+      border: 1px solid var(--ink);
+      border-radius: 14px;
+      background: var(--paper);
+      font-size: 18px;
+      font-weight: 650;
+      letter-spacing: .02em;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    /* 底部只占答题时间渐变条的位置；不出现数字倒计时。 */
+    .pace { flex: none; margin-top: auto; padding: 0 0 max(16px, env(safe-area-inset-bottom, 0px)); order: 5; }
+    .time-track { height: 5px; overflow: hidden; border-radius: 99px; background: var(--line); }
+    .time-fill {
+      display: block;
+      width: 62%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--time-red) 0%, var(--time-blue) 100%);
+    }
+
+    @media (hover: hover) {
+      .back:hover, .skip:hover, .choice:hover { background: var(--wash); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { scroll-behavior: auto !important; }
+    }
+
+    @media (max-width: 720px) {
+      body { background: var(--paper); }
+      .stage { display: block; min-height: 100vh; min-height: 100svh; padding: 0; }
+      .phone { width: 100%; max-width: none; min-height: 100vh; min-height: 100svh; border: 0; border-radius: 0; box-shadow: none; }
+    }
+
+    @media (max-width: 360px) {
+      .study { padding: 16px 16px 0; }
+      .skip { margin-top: 14px; }
+      .word-card { min-height: 88px; margin-top: 11px; padding: 16px 18px; }
+      .word { font-size: 36px; }
+      .choices { gap: 58px; padding: 0 2px; }
+      .choice { min-height: 54px; font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- v1 · 2026-12-26。只画「看词作答」主态：按用户草图排布，视觉沿用已定档首页 v1 的白纸灰阶；底部红到蓝渐变。无脚本、无提交、无后续详情/完成态。 -->
+  <main class="stage">
+    <section class="phone" aria-label="手机屏幕：学习流程的看词作答布局草案">
+      <div class="study">
+        <header class="topline">
+          <button class="back" type="button" aria-label="返回今天">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m0 0 7-7m-7 7 7 7"/></svg>
+          </button>
+          <div class="count" role="progressbar" aria-label="今日学习进度" aria-valuemin="0" aria-valuemax="20" aria-valuenow="11" aria-valuetext="已完成 11 个，共 20 个"><span aria-hidden="true">11/20</span></div>
+          <span aria-hidden="true"></span>
+        </header>
+
+        <section class="word-card" aria-labelledby="study-word">
+          <h1 class="word" id="study-word">consider</h1>
+        </section>
+
+        <button class="skip" type="button">秒了<span class="sr-only">，已经记住，不再学习和复习</span></button>
+
+        <div class="choices" role="group" aria-label="看到这个词，你的第一感觉是？">
+          <button class="choice" type="button">不认识<span class="sr-only">，还没想起来</span></button>
+          <button class="choice" type="button">认识<span class="sr-only">，知道它的意思</span></button>
+        </div>
+
+        <footer class="pace">
+          <div class="time-track" role="progressbar" aria-label="答题时间" aria-valuemin="0" aria-valuemax="10000" aria-valuenow="6200" aria-valuetext="答题时间正在减少；到点后仍可选择。">
+            <span class="time-fill"></span>
+          </div>
+        </footer>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

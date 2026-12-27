@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Retain 手机「我的」第一版布局：账号、学习进度与设置入口。">
+  <title>我的 · 手机布局 v1 · Retain</title>
+  <style>
+    :root {
+      --paper: #ffffff;
+      --wash: #f5f5f1;
+      --canvas: #e8e8e3;
+      --ink: #191917;
+      --muted: #62625a;
+      --faint: #8d8d83;
+      --line: #c8c8bc;
+      --line-strong: #74746a;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: "Aptos", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { appearance: none; border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+    svg { display: block; }
+    :where(a, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+    .stage { display: grid; min-height: 100vh; place-items: center; padding: 32px 24px; }
+    .phone {
+      width: 390px;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      min-height: 844px;
+      overflow: clip;
+      background: var(--paper);
+      border: 1px solid var(--line-strong);
+      border-radius: 30px;
+      box-shadow: 0 14px 38px rgba(25, 25, 22, .11);
+    }
+
+    /* ---------- 01 · My screen ---------- */
+    .appbar, .content { padding-left: 20px; padding-right: 20px; }
+    .content { display: flex; flex: 1; flex-direction: column; padding-bottom: 12px; }
+    .micro { margin: 0; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .08em; line-height: 1.4; }
+    .chevron { width: 16px; height: 16px; flex: none; }
+    .appbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-top: 24px; padding-bottom: 18px; }
+    .brand { margin: 0 0 4px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .19em; }
+    .appbar h1 { margin: 0; font-size: 32px; line-height: 1; letter-spacing: -.035em; font-weight: 650; }
+    .signed-in { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 3px; color: var(--muted); font-size: 12px; line-height: 1.2; }
+    .signed-in i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+
+    .account-card { padding: 16px 16px 0; border: 1px solid var(--ink); border-radius: var(--radius); }
+    .account-main { display: flex; align-items: center; gap: 14px; }
+    .avatar { display: grid; flex: none; width: 48px; height: 48px; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--wash); font-size: 19px; font-weight: 650; line-height: 1; }
+    .account-copy { min-width: 0; flex: 1; }
+    .account-copy .micro { margin-bottom: 5px; }
+    .account-email { margin: 0; overflow: hidden; font-size: 17px; font-weight: 650; line-height: 1.3; letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
+    .account-note { margin: 4px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .account-foot { display: flex; align-items: center; margin-top: 12px; border-top: 1px solid var(--line); }
+    .logout { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 2px; font-size: 13px; font-weight: 600; line-height: 1.2; }
+    .logout svg { width: 16px; height: 16px; }
+    .logout:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 8px; }
+    .section-head h2 { margin: 0; font-size: 18px; line-height: 1.3; letter-spacing: -.02em; font-weight: 650; }
+    .section-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding-left: 12px; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.2; }
+    .section-link svg { width: 15px; height: 15px; }
+    .section-link:hover { color: var(--ink); }
+
+    .overview { padding: 15px 16px 14px; border: 1px solid var(--line); border-radius: 16px; }
+    .streak-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+    .streak-row .micro { margin-bottom: 3px; }
+    .streak-value { display: flex; align-items: baseline; gap: 5px; margin: 0; font-size: 48px; line-height: .9; font-weight: 650; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+    .streak-value span { color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: 0; }
+    .streak-side { padding-bottom: 2px; text-align: right; }
+    .streak-longest { margin: 0 0 4px; color: var(--muted); font-size: 12px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+    .today-state { display: inline-flex; align-items: center; gap: 5px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.3; }
+    .today-state i { display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--line-strong); }
+    .streak-days { display: flex; gap: 4px; margin-top: 12px; }
+    .streak-days i { display: block; flex: 1; height: 4px; border-radius: 99px; background: var(--ink); }
+    .stats-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .stat { min-width: 0; padding-left: 12px; border-left: 1px solid var(--line); }
+    .stat:first-child { padding-left: 0; border-left: 0; }
+    .stat-label { margin: 0 0 4px; color: var(--muted); font-size: 11px; line-height: 1.35; white-space: nowrap; }
+    .stat-value { display: flex; align-items: baseline; gap: 3px; margin: 0; font-size: 25px; font-weight: 650; line-height: 1.2; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+    .stat-value small { color: var(--muted); font-size: 11px; font-weight: 500; letter-spacing: 0; }
+    .stat-value .dash { letter-spacing: 0; }
+
+    .settings-head { margin-top: 10px; }
+    .settings-card { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; }
+    .setting-link { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 9px 13px 9px 15px; text-align: left; }
+    .setting-link + .setting-link { border-top: 1px solid var(--line); }
+    .setting-copy { min-width: 0; flex: 1; }
+    .setting-copy strong { display: block; font-size: 14px; font-weight: 650; line-height: 1.4; }
+    .setting-copy small { display: block; overflow: hidden; color: var(--muted); font-size: 11px; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+    .setting-link:hover { background: var(--wash); }
+
+    /* ---------- 02 · four-item tab bar ---------- */
+    .tabbar {
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+      display: grid;
+      flex: none;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      padding-bottom: max(6px, env(safe-area-inset-bottom, 0px));
+      background: var(--paper);
+      border-top: 1px solid var(--line);
+    }
+    .tab { position: relative; display: flex; min-width: 0; min-height: 56px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-size: 11px; line-height: 1.2; white-space: nowrap; }
+    .tab svg { width: 21px; height: 21px; }
+    .tab.is-current { color: var(--ink); font-weight: 700; }
+    .tab.is-current::before { content: ""; position: absolute; top: 0; left: 50%; width: 18px; height: 2px; margin-left: -9px; background: var(--ink); }
+    .tab.is-current svg { stroke-width: 2.2; }
+
+    @media (hover: hover) { .tab:hover { color: var(--ink); } }
+    @media (min-width: 721px) { .tabbar { position: static; } }
+
+    @media (max-width: 720px) {
+      body { background: var(--paper); }
+      .stage { display: block; min-height: 100vh; min-height: 100svh; padding: 0; }
+      .phone { width: 100%; max-width: none; min-height: 100vh; min-height: 100svh; border: 0; border-radius: 0; box-shadow: none; }
+    }
+
+    @media (max-width: 360px) {
+      .appbar, .content { padding-left: 16px; padding-right: 16px; }
+      .account-card { padding: 14px 14px 0; }
+      .avatar { width: 44px; height: 44px; font-size: 18px; }
+      .overview { padding: 13px 14px 12px; }
+      .stat { padding-left: 9px; }
+      .stat-value { font-size: 23px; }
+      .setting-link { padding-left: 13px; padding-right: 11px; }
+    }
+
+    @media (max-width: 720px) and (max-height: 820px) {
+      .appbar { padding-top: 16px; padding-bottom: 12px; }
+      .account-card { padding-top: 13px; }
+      .account-foot { margin-top: 7px; }
+      .section-head { margin-top: 4px; min-height: 40px; }
+      .overview { padding-top: 12px; padding-bottom: 11px; }
+      .streak-value { font-size: 44px; }
+      .streak-days { margin-top: 9px; }
+      .stats-row { margin-top: 10px; padding-top: 9px; }
+      .settings-head { margin-top: 6px; }
+      .setting-link { min-height: 54px; padding-top: 7px; padding-bottom: 7px; }
+    }
+
+    @media (max-width: 720px) and (max-height: 700px) {
+      .appbar { padding-top: 12px; padding-bottom: 8px; }
+      .appbar h1 { font-size: 28px; }
+      .account-card { padding-top: 10px; }
+      .avatar { width: 42px; height: 42px; }
+      .account-copy .micro { margin-bottom: 2px; }
+      .account-note { margin-top: 2px; }
+      .account-foot { margin-top: 3px; }
+      .logout { min-height: 44px; }
+      .section-head { margin-top: 0; min-height: 40px; }
+      .streak-value { font-size: 40px; }
+      .streak-days { margin-top: 7px; }
+      .stats-row { margin-top: 8px; padding-top: 7px; }
+      .stat-value { font-size: 23px; }
+      .settings-head { margin-top: 0; }
+      .setting-link { min-height: 50px; padding-top: 5px; padding-bottom: 5px; }
+    }
+
+    @media (max-width: 720px) and (max-height: 620px) {
+      .account-note { display: none; }
+      .account-main { gap: 11px; }
+      .account-foot { margin-top: 0; }
+      .streak-value { font-size: 34px; }
+      .streak-days { margin-top: 6px; }
+      .overview { padding-top: 10px; padding-bottom: 8px; }
+      .stats-row { margin-top: 6px; padding-top: 5px; }
+      .stat-label { margin-bottom: 1px; }
+      .setting-link { min-height: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- v1 · 2026-12-27 · 待评审静态布局。只画已登录且有学习记录的主态；邮箱、日期、昵称首字母与数字均为设计示例。
+       底部一级入口按 2026-12-27 新共识：今天 / 阅读 / 生词本 / 我的，本页「我的」为当前项。
+       退出确认、空态、读取失败、保存中等分支未画；没有脚本、没有外接资源。 -->
+  <main class="stage">
+    <section class="phone" aria-label="手机屏幕：我的页面布局草案">
+      <header class="appbar">
+        <div>
+          <p class="brand">RETAIN</p>
+          <h1>我的</h1>
+        </div>
+        <p class="signed-in"><i aria-hidden="true"></i>已登录</p>
+      </header>
+
+      <div class="content">
+        <section class="account-card" aria-labelledby="account-label">
+          <div class="account-main">
+            <div class="avatar" aria-hidden="true">L</div>
+            <div class="account-copy">
+              <p class="micro" id="account-label">账号与登录</p>
+              <p class="account-email">lin@example.com</p>
+              <p class="account-note">学习记录保存在这个账号里</p>
+            </div>
+          </div>
+          <div class="account-foot">
+            <button class="logout" type="button" aria-label="退出登录">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+              退出登录
+            </button>
+          </div>
+        </section>
+
+        <section aria-labelledby="progress-label">
+          <div class="section-head">
+            <h2 id="progress-label">学习进度</h2>
+            <a class="section-link" href="mobile-progress-v1.html">查看全部
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+            </a>
+          </div>
+          <div class="overview">
+            <div class="streak-row">
+              <div>
+                <p class="micro">连续学习</p>
+                <p class="streak-value"><strong>7</strong><span>天</span></p>
+              </div>
+              <div class="streak-side">
+                <p class="streak-longest">最长 12 天</p>
+                <p class="today-state"><i aria-hidden="true"></i>今天还没学习</p>
+              </div>
+            </div>
+            <div class="streak-days" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="stats-row">
+              <div class="stat" aria-label="今日新学 0 词">
+                <p class="stat-label">今日新学</p>
+                <p class="stat-value">0<small>词</small></p>
+              </div>
+              <div class="stat" aria-label="今日复习 0 词">
+                <p class="stat-label">今日复习</p>
+                <p class="stat-value">0<small>词</small></p>
+              </div>
+              <div class="stat" aria-label="正确率暂无记录">
+                <p class="stat-label">正确率</p>
+                <p class="stat-value"><span class="dash">—</span></p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="settings-label">
+          <div class="section-head settings-head">
+            <h2 id="settings-label">设置</h2>
+          </div>
+          <div class="settings-card">
+            <a class="setting-link" href="mobile-settings-v1.html#learning">
+              <span class="setting-copy"><strong>学习设置</strong><small>每日任务 20 词 · 记忆模型</small></span>
+              <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+            </a>
+            <a class="setting-link" href="mobile-settings-v1.html#appearance">
+              <span class="setting-copy"><strong>外观</strong><small>主题与壁纸 · 后续开放</small></span>
+              <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+            </a>
+          </div>
+        </section>
+      </div>
+
+      <nav class="tabbar" aria-label="主导航">
+        <a class="tab" href="mobile-home-v1.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+          <span>今天</span>
+        </a>
+        <a class="tab" href="mobile-read-v1.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+          <span>阅读</span>
+        </a>
+        <a class="tab" href="#notebook">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4z"/><path d="M9 8h6"/></svg>
+          <span>生词本</span>
+        </a>
+        <a class="tab is-current" href="mobile-me-v1.html" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          <span>我的</span>
+        </a>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>
