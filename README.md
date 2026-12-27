@@ -4,6 +4,13 @@
 > 启动直接进入 A1「今天」的本地演示样例状态；本轮不登录、不联网、不保存学习进度。
 > 2026-12-27 后续调整：应用名改为 Lword；首页移除「窗外」区块；词条详情移除「释义 / 3 个义项」栏头，三个义项仍完整展示。
 
+## 当前界面截屏（390×844dp）
+
+- [首页 · 今天](docs/screenshots/lword-home-390x844.png)
+- [词条详情 · consider](docs/screenshots/lword-word-detail-390x844.png)
+
+由 Android 16（API 36）模拟器实际启动后截取，物理像素 1170×2532（480 dpi，即 390×844dp）。
+
 ## 已落地
 
 - 原生 Android：Kotlin 2.2.20 + Jetpack Compose（BOM 2025.06.00）+ Material 3，单 Activity，只有 `:app` 与 `:core` 两个 Gradle 模块；没有 KMP 插件或 iOS target。

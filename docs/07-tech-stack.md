@@ -8,6 +8,8 @@
 | 界面基线 | `lword-mobile-final-layouts-v1-2026-12-27`：A1 今天、A2 词条详情、A3 阅读发现、A4 长按拆句 |
 | 本轮目标 | 原生 Android 的页面骨架与本地演示数据；不做后端接口联调 |
 
+> 2026-12-27 实施后用户调整（优先于下文原稿）：应用名 Lword；A1 不显示「窗外」区块；A2 不显示「释义 / 3 个义项」栏头，三个义项仍保留。
+
 ## 1. 结论
 
 - 首轮走 **原生 Android**：Kotlin + Jetpack Compose + Material 3，单 Activity，直接使用 Android SDK。
