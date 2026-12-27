@@ -77,17 +77,44 @@ class WordDetailScreenTest {
         compose.onNodeWithTag("word-tab-root").performScrollTo().assertIsDisplayed().performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("word-tab-root").assertIsSelected()
-        compose.onNodeWithText(word.root.chip).assertExists()
+        compose.onNodeWithText(requireNotNull(word.root).chip).assertExists()
         compose.onNodeWithText(word.forms[0].word).assertDoesNotExist()
 
         compose.onNodeWithTag("word-tab-relations").performScrollTo().assertIsDisplayed().performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("word-tab-relations").assertIsSelected()
         compose.onNodeWithText(word.relations[0].items[0].word).assertExists()
-        compose.onNodeWithText(word.root.chip).assertDoesNotExist()
+        compose.onNodeWithText(requireNotNull(word.root).chip).assertDoesNotExist()
 
         compose.onNodeWithTag("word-next").assertIsDisplayed().assertHasClickAction().performClick()
         assertEquals(1, nextCalls)
+    }
+
+    @Test fun missingData_keepsMeaningsAndShowsFirstAvailableTab() {
+        val state = SampleFixtures.wordDetail
+        val entry = state.word.copy(
+            root = null,
+            frequencyStars = null,
+            examples = emptyList(),
+            relations = emptyList(),
+        )
+        compose.setContent {
+            BaselineFrame {
+                WordDetailScreen(
+                    state = state.copy(word = entry),
+                    onBack = {},
+                    onSelectTab = {},
+                    onSpeak = {},
+                    onNext = null,
+                )
+            }
+        }
+        compose.onNodeWithText(entry.meanings.first().chinese).assertExists()
+        compose.onNodeWithTag("word-tab-root").assertDoesNotExist()
+        compose.onNodeWithTag("word-tab-examples").assertDoesNotExist()
+        compose.onNodeWithTag("word-tab-relations").assertDoesNotExist()
+        compose.onNodeWithTag("word-tab-forms").assertIsSelected()
+        compose.onNodeWithText(entry.forms.first().word).assertExists()
     }
 
     @Test fun standaloneReuse_hasNoContextNextDock() {

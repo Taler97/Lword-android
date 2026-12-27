@@ -12,8 +12,7 @@ class UiStateTest {
     private val today = TodayNotStartedUiState(
         dateLabel = "12 月 25 日",
         weekdayLabel = "星期五",
-        planWordCount = 20,
-        completedWordCount = 0,
+        roundLimit = 20,
         killListCount = 12,
         streak = Streak(days = 7, longestDays = 12, studiedToday = false, lastSevenDays = List(7) { true }),
         readingBook = ReadingBook("四级核心词汇", 126, 800, 16, "01"),
@@ -27,8 +26,8 @@ class UiStateTest {
         wordCount = 131,
         newWordCount = 8,
         minutes = 2,
-        newWordRateFraction = 0.061f,
-        newWordRateLabel = "6.1%",
+        newWordRate = NewWordRate(0.061f),
+        hasCanvas = false,
     )
 
     private val read = ReadDiscoveryUiState(
@@ -39,10 +38,25 @@ class UiStateTest {
     )
 
     @Test
-    fun `today starts at zero and guards invalid denominators`() {
-        assertEquals(0f, today.progressFraction, 0f)
-        assertEquals(0f, today.copy(planWordCount = 0, completedWordCount = 3).progressFraction, 0f)
-        assertEquals(1f, today.copy(completedWordCount = 99).progressFraction, 0f)
+    fun `today has a budget but no invented daily history`() {
+        assertEquals(20, today.roundLimit)
+        val summary = Streak(days = 7, longestDays = 12, studiedToday = false)
+        assertTrue(summary.lastSevenDays.isEmpty())
+    }
+
+    @Test
+    fun `unknown rate is distinct from zero and uses the server ratio`() {
+        assertEquals("—", NewWordRate(null).label)
+        assertEquals("0.0%", NewWordRate(0f).label)
+        assertEquals("6.1%", article.newWordRate.label)
+        assertEquals("100.0%", NewWordRate(1f).label)
+    }
+
+    @Test
+    fun `missing article attribution leaves no hanging separator`() {
+        assertEquals("James Baldwin · 公共领域", article.byline)
+        assertEquals("公共领域", article.copy(author = null).byline)
+        assertEquals("", article.copy(author = " ", licence = null).byline)
     }
 
     @Test

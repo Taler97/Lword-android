@@ -7,6 +7,6 @@ import com.retain.word.core.state.WordDetailUiState
 object WordDetailReducer {
     fun reduce(state: WordDetailUiState, action: WordDetailAction): WordDetailUiState =
         when (action) {
-            is WordDetailAction.SelectTab -> state.copy(selectedTab = action.tab)
+            is WordDetailAction.SelectTab -> state.select(action.tab)
         }
 }

@@ -1,6 +1,7 @@
 package com.retain.word.core.usecase
 
 import com.retain.word.core.action.WordDetailAction
+import com.retain.word.core.model.RelatedWord
 import com.retain.word.core.model.RelationGroup
 import com.retain.word.core.model.WordDetail
 import com.retain.word.core.model.WordExample
@@ -24,7 +25,7 @@ class WordDetailReducerTest {
         examples = listOf(WordExample("We are ", "considering", " it.", "我们正在考虑。")),
         forms = listOf(WordForm("considers", "第三人称单数")),
         root = WordRoot("sider-", "星", "origin"),
-        relations = listOf(RelationGroup("近义", emptyList())),
+        relations = listOf(RelationGroup("近义", listOf(RelatedWord("ponder", "思考")))),
     )
 
     @Test
@@ -41,6 +42,28 @@ class WordDetailReducerTest {
             assertEquals(tab, next.selectedTab)
             assertSame(word, next.word)
         }
+    }
+
+    @Test
+    fun `missing supplements cannot be selected`() {
+        val state = WordDetailUiState(word.copy(examples = emptyList(), root = null))
+        assertEquals(listOf(EntryTab.Forms, EntryTab.Relations), state.availableTabs)
+        assertEquals(EntryTab.Forms, state.selectedTab)
+        assertSame(state, WordDetailReducer.reduce(state, WordDetailAction.SelectTab(EntryTab.Root)))
+    }
+
+    @Test
+    fun `no empty tab strip or stale selection after a word change`() {
+        val selected = WordDetailUiState(word).select(EntryTab.Root)
+        val sparse = word.copy(
+            examples = emptyList(),
+            forms = emptyList(),
+            root = null,
+            relations = listOf(RelationGroup("近义", emptyList())),
+        )
+        assertEquals(emptyList<EntryTab>(), selected.copy(word = sparse).availableTabs)
+        assertEquals(null, selected.copy(word = sparse).selectedTab)
+        assertEquals(EntryTab.Examples, selected.copy(word = word.copy(root = null)).selectedTab)
     }
 
     @Test

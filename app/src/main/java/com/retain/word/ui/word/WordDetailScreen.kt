@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -163,8 +164,10 @@ private fun WordEntryCard(
             .border(1.dp, RetainColors.Ink, cardShape),
     ) {
         WordEntryHead(detail = detail, onSpeak = onSpeak)
-        HorizontalDivider(color = RetainColors.Line)
-        WordMeanings(detail = detail)
+        if (detail.meanings.isNotEmpty()) {
+            HorizontalDivider(color = RetainColors.Line)
+            WordMeanings(detail = detail)
+        }
     }
 }
 
@@ -198,10 +201,14 @@ private fun WordEntryHead(
                 modifier = Modifier.testTag("word-speak"),
             )
         }
-        Spacer(Modifier.height(4.dp))
-        PhoneticRow(detail = detail)
-        Spacer(Modifier.height(6.dp))
-        WordFacts(detail = detail)
+        if (detail.pronunciations.isNotEmpty()) {
+            Spacer(Modifier.height(4.dp))
+            PhoneticRow(detail = detail)
+        }
+        if (detail.frequencyStars != null || detail.facts.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            WordFacts(detail = detail)
+        }
     }
 }
 
@@ -245,10 +252,9 @@ private fun WordFacts(detail: WordDetail) {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        FrequencyFact(
-            filled = detail.frequencyStars,
-            scale = detail.frequencyScale,
-        )
+        detail.frequencyStars?.let { filled ->
+            FrequencyFact(filled = filled, scale = detail.frequencyScale)
+        }
         detail.facts.forEach { fact ->
             FactChip(fact)
         }
@@ -318,8 +324,6 @@ private fun WordMeanings(detail: WordDetail) {
             .fillMaxWidth()
             .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 10.dp),
     ) {
-        HorizontalDivider(color = RetainColors.Line)
-        Spacer(Modifier.height(6.dp))
         detail.meanings.forEachIndexed { index, meaning ->
             if (index > 0) {
                 Spacer(Modifier.height(7.dp))
@@ -386,18 +390,19 @@ private fun WordSupplementTabs(
     state: WordDetailUiState,
     onSelectTab: (EntryTab) -> Unit,
 ) {
+    val selected = state.selectedTab ?: return
     Column(modifier = Modifier.fillMaxWidth()) {
-        Spacer(Modifier.height(8.dp))
         WordTabRow(
-            selected = state.selectedTab,
+            tabs = state.availableTabs,
+            selected = selected,
             onSelectTab = onSelectTab,
         )
         Spacer(Modifier.height(8.dp))
-        when (state.selectedTab) {
+        when (selected) {
             EntryTab.Examples -> WordExamplesPanel(state.word.examples)
             EntryTab.Forms -> WordFormsPanel(state.word.forms)
-            EntryTab.Root -> WordRootPanel(state.word.root)
-            EntryTab.Relations -> WordRelationsPanel(state.word.relations)
+            EntryTab.Root -> state.word.root?.let { WordRootPanel(it) }
+            EntryTab.Relations -> WordRelationsPanel(state.word.relations.filter { it.items.isNotEmpty() })
         }
         Spacer(Modifier.height(8.dp))
     }
@@ -405,6 +410,7 @@ private fun WordSupplementTabs(
 
 @Composable
 private fun WordTabRow(
+    tabs: List<EntryTab>,
     selected: EntryTab,
     onSelectTab: (EntryTab) -> Unit,
 ) {
@@ -417,12 +423,12 @@ private fun WordTabRow(
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        EntryTab.entries.forEach { tab ->
+        tabs.forEach { tab ->
             val isSelected = tab == selected
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(44.dp)
+                    .heightIn(min = 44.dp)
                     .clip(RoundedCornerShape(11.dp))
                     .background(if (isSelected) RetainColors.Ink else Color.Transparent)
                     .selectable(
@@ -444,7 +450,6 @@ private fun WordTabRow(
                     ),
                     color = if (isSelected) RetainColors.Paper else RetainColors.Muted,
                     textAlign = TextAlign.Center,
-                    maxLines = 1,
                 )
             }
         }
@@ -454,7 +459,7 @@ private fun WordTabRow(
 @Composable
 private fun WordExamplesPanel(examples: List<WordExample>) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         examples.forEach { example ->

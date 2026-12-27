@@ -158,7 +158,7 @@ private fun ReadFeature(recommended: com.retain.word.core.state.RecommendedArtic
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = recommended.difficulty.label,
+                    text = recommended.difficulty?.label ?: "—",
                     style = retainTextStyle(11f, 15.4f, weight = 600),
                     color = RetainColors.Muted,
                 )
@@ -170,18 +170,14 @@ private fun ReadFeature(recommended: com.retain.word.core.state.RecommendedArtic
             style = retainTextStyle(32f, 35.2f, weight = 650, letterSpacingEm = -0.04f),
             color = RetainColors.Ink,
         )
-        Spacer(Modifier.height(9.dp))
-        Text(
-            text = buildAnnotatedString {
-                append(recommended.author)
-                append(" ")
-                withStyle(SpanStyle(color = RetainColors.Faint)) { append("·") }
-                append(" ")
-                append(recommended.licence)
-            },
-            style = retainTextStyle(12f, 17.4f),
-            color = RetainColors.Muted,
-        )
+        if (recommended.byline.isNotEmpty()) {
+            Spacer(Modifier.height(9.dp))
+            Text(
+                text = recommended.byline,
+                style = retainTextStyle(12f, 17.4f),
+                color = RetainColors.Muted,
+            )
+        }
         Spacer(Modifier.height(14.dp))
         Text(
             text = buildAnnotatedString {
@@ -206,7 +202,7 @@ private fun ReadFeature(recommended: com.retain.word.core.state.RecommendedArtic
                 color = RetainColors.Muted,
             )
             Text(
-                text = recommended.newWordRateLabel,
+                text = recommended.newWordRate.label,
                 style = retainTextStyle(11f, 14.85f, weight = 650),
                 color = RetainColors.Ink,
             )
@@ -218,14 +214,16 @@ private fun ReadFeature(recommended: com.retain.word.core.state.RecommendedArtic
                 .height(4.dp)
                 .clip(RoundedCornerShape(50))
                 .background(RetainColors.Line)
-                .semantics { contentDescription = "新词率 ${recommended.newWordRateLabel}" },
+                .semantics { contentDescription = "新词率 ${recommended.newWordRate.label}" },
         ) {
-            Box(
-                Modifier
-                    .fillMaxWidth(recommended.newWordRateFraction.coerceIn(0f, 1f))
-                    .fillMaxHeight()
-                    .background(RetainColors.Ink),
-            )
+            recommended.newWordRate.fraction?.let { rate ->
+                Box(
+                    Modifier
+                        .fillMaxWidth(rate)
+                        .fillMaxHeight()
+                        .background(RetainColors.Ink),
+                )
+            }
         }
         Spacer(Modifier.height(14.dp))
         RetainPrimaryButton(
@@ -236,7 +234,7 @@ private fun ReadFeature(recommended: com.retain.word.core.state.RecommendedArtic
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "还没有页边批注",
+            text = if (recommended.hasCanvas) "已有阅读画布" else "尚未创建阅读画布",
             modifier = Modifier.padding(horizontal = 2.dp),
             style = retainTextStyle(11f, 15.95f),
             color = RetainColors.Muted,
@@ -382,7 +380,7 @@ private fun ArticleRow(article: ReadArticleSummary) {
                         withStyle(SpanStyle(color = RetainColors.Faint, fontSize = 10.sp)) { append("·") }
                         append(" 约 ${article.minutes} 分钟 ")
                         withStyle(SpanStyle(color = RetainColors.Faint, fontSize = 10.sp)) { append("·") }
-                        append(" ${article.difficulty.label}")
+                        append(" ${article.difficulty?.label ?: "—"}")
                     },
                     style = retainTextStyle(11f, 15.95f),
                     color = RetainColors.Muted,
@@ -395,7 +393,7 @@ private fun ArticleRow(article: ReadArticleSummary) {
             horizontalAlignment = Alignment.End,
         ) {
             Text(
-                text = article.newWordRateLabel,
+                text = article.newWordRate.label,
                 style = retainTextStyle(17f, 20.4f, weight = 650, letterSpacingEm = -0.02f),
                 color = RetainColors.Ink,
             )

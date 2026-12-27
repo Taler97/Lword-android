@@ -4,13 +4,13 @@ package com.retain.word.core.model
 data class WordDetail(
     val lemma: String,
     val pronunciations: List<Pronunciation>,
-    val frequencyStars: Int,
+    val frequencyStars: Int?,
     val frequencyScale: Int,
     val facts: List<String>,
     val meanings: List<WordMeaning>,
     val examples: List<WordExample>,
     val forms: List<WordForm>,
-    val root: WordRoot,
+    val root: WordRoot?,
     val relations: List<RelationGroup>,
 )
 

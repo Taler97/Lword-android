@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.retain.word.core.state.NewWordRate
 import com.retain.word.fixtures.SampleFixtures
 import com.retain.word.ui.components.MainTab
 import com.retain.word.ui.read.ReadDiscoveryScreen
@@ -25,6 +26,30 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ReadDiscoveryScreenTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun nullRateAndMissingSource_doNotInventValues() {
+        val sample = SampleFixtures.readDiscovery
+        val article = sample.recommended.copy(
+            author = null,
+            licence = null,
+            newWordRate = NewWordRate(null),
+            hasCanvas = true,
+        )
+        compose.setContent {
+            BaselineFrame {
+                ReadDiscoveryScreen(
+                    state = sample.copy(recommended = article),
+                    onStartReading = {},
+                    onNextPage = {},
+                    onSelectTab = {},
+                )
+            }
+        }
+        compose.onNodeWithText("—").assertIsDisplayed()
+        compose.onNodeWithText("已有阅读画布").assertIsDisplayed()
+        compose.onNodeWithText("0.0%").assertDoesNotExist()
+        compose.onNodeWithText("还没有页边批注").assertDoesNotExist()
+    }
 
     @Test fun reviewedDiscoveryInitialState_showsRecommendationFiltersTenRowsAndPager() {
         var startCalls = 0

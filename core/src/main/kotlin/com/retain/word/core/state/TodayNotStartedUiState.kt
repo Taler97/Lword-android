@@ -4,21 +4,19 @@ package com.retain.word.core.state
 data class TodayNotStartedUiState(
     val dateLabel: String,
     val weekdayLabel: String,
-    val planWordCount: Int,
-    val completedWordCount: Int,
+    /** Budget per round. Actual task counts exist only after study/enter. */
+    val roundLimit: Int,
     val killListCount: Int,
     val streak: Streak,
     val readingBook: ReadingBook,
-) {
-    val progressFraction: Float
-        get() = if (planWordCount <= 0) 0f else (completedWordCount.toFloat() / planWordCount).coerceIn(0f, 1f)
-}
+)
 
 data class Streak(
     val days: Int,
     val longestDays: Int,
     val studiedToday: Boolean,
-    val lastSevenDays: List<Boolean>,
+    /** Only when daily activity is known. The streak endpoint supplies no history. */
+    val lastSevenDays: List<Boolean> = emptyList(),
 )
 
 data class ReadingBook(
