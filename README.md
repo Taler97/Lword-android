@@ -1,52 +1,58 @@
-# 留住 · 原生 Android 客户端（设计稿）
+# Lword · 原生 Android 客户端（首批界面骨架）
 
-> 当前状态：**仅设计文档（RFC 草案），尚无实现代码。**
-> 这是把 Retain the Word 做成原生 Android App 的独立仓库。本轮只做文档；设计获确认后再进入实现。
+> 当前状态：已按 [07 · 技术栈与首批界面骨架](docs/07-tech-stack.md) 落地首轮 Compose 骨架（2026-12-27），可构建、可启动。
+> 启动直接进入 A1「今天」的本地演示样例状态；本轮不登录、不联网、不保存学习进度。
+> 2026-12-27 后续调整：应用名改为 Lword；首页移除「窗外」区块；词条详情移除「释义 / 3 个义项」栏头，三个义项仍完整展示。
 
-## 这是什么
+## 已落地
 
-Retain the Word（留住）把「学单词」和「读文章」连在一起：每天学一组词、按 FSRS 排队复习，再到文章里重逢。现有客户端是 Web SPA；本仓库的提案是走 **Android 原生 SDK** 路径：Kotlin + Jetpack Compose + Material 3，单 Activity，直接调用现有 HTTP API。**不做 WebView 壳，不打包旧 SPA。**
+- 原生 Android：Kotlin 2.2.20 + Jetpack Compose（BOM 2025.06.00）+ Material 3，单 Activity，只有 `:app` 与 `:core` 两个 Gradle 模块；没有 KMP 插件或 iOS target。
+- 四张定态稿：A1 今天、A2 词条详情、A3 阅读发现、A4 Reader + 句子拆解 sheet；颜色、字体、间距与文案按[定档布局](docs/design/lword-mobile-final-layouts-v1/README.md)落成 Compose；应用名与 A1/A2 的两处删减见上方后续调整。
+- `:app` 负责 UI、主题、共享组件、ViewModel、导航、手写 AppContainer、Android TextToSpeech 适配器与本地 fixture；`:core` 是无 Android 依赖的 Kotlin/JVM，放模型、UiState、Action/reducer 与 port。
+- 状态由 `StateFlow` 驱动，只保留在 ViewModel 内存中；本地样例只是演示数据，不是业务默认值。
+- 仍然不接后端：无 HTTP 客户端、无网络权限、无服务地址、无登录/会话/token、无本地持久化，也不用 WebView。07 §7 的后端联调与 KMP/iOS 留待另行确认。
 
-## 仓库边界
+## 运行与验证
 
-| 项目 | 位置 | 本仓库怎么处理 |
-|---|---|---|
-| 原生 Android 客户端 | `E:\retain-the-word-android`（本仓库） | 只放设计和日后的 Android 实现 |
-| 后端与现行契约 | `E:\Retain the word` / [Taler97/retain-the-word](https://github.com/Taler97/retain-the-word) | 只读引用，不改后端、契约或数据库 |
-| 现有 Web 前端 / Reader SPA | `E:\retain-the-word-frontend` / [Taler97/retain-the-word-frontend](https://github.com/Taler97/retain-the-word-frontend) | 只当作交互与字段的参考；不把 SPA 放入 App |
+前置：JDK 17 或以上、Android SDK（compileSdk/targetSdk 36，minSdk 26）以及 API 26+ 的设备或模拟器。让 `ANDROID_HOME`（或 `ANDROID_SDK_ROOT`）指向 SDK，或在本机未提交的 `local.properties` 里设置 `sdk.dir`。
 
-接口字段的最终权威始终是后端的 [docs/02-api-contract.md](https://github.com/Taler97/retain-the-word/blob/main/docs/02-api-contract.md)；接入导航用 [docs/09-前端接口冻结清单.md](https://github.com/Taler97/retain-the-word/blob/main/docs/09-前端接口冻结清单.md)。本仓库若与它们打架，以它们为准，并回来改本稿。
+```powershell
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :core:test :app:connectedDebugAndroidTest
+.\gradlew.bat :app:lintDebug
+```
 
-## 首版提案范围
+macOS / Linux 把 `gradlew.bat` 换成 `./gradlew`。Debug APK 位于 `app/build/outputs/apk/debug/app-debug.apk`；安装与启动：
 
-- 邮箱登录/注册、记住登录、退出登录与退出全部设备。
-- 今天：当天进度、连续学习、当前词书、秒杀名单入口、推荐文章。
-- 统一学习流程 v3：三选一答题卡、10 秒计时、词条详情「下一个」、结算失败的同操作重试、完成页。
-- 词条详情、系统 TextToSpeech 发音、学习状态、加入/移出生词本。
-- 生词本（来源筛选、分页）、词书（查看与切换）、进度（今日数据、30 日曲线、掌握度分布）、设置（每日任务上限 N 等）。
-- 秒杀名单。
-- 阅读：文章列表和基础正文。**划词、画布标注、语法拆分、文章导入不在首版。**
+```powershell
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n com.retain.word/.MainActivity
+```
 
-**当前优先闭环（2026-12-24）：** 学习 detail 收藏 → 提示或完成页去生词本 → 词条回看 → 移出。它仍只是收藏，不会进入每日学习计划；详见 [00 §4.1](docs/00-product-scope.md) 与 [06 Q-11](docs/06-open-questions.md)。
+- `:core:test`：纯 JVM 单测覆盖 UiState 与 `WordDetailReducer`。
+- `:app:connectedDebugAndroidTest`：Compose UI 测试覆盖 A1–A4、四个入口、320×568 窄/矮屏滚动到主按钮、A2 独立复用无「下一个」、占位页与演示入口导航。
+- `@Preview` 位于 `app/src/main/java/com/retain/word/ui/previews/ScreenPreviews.kt`（390×844，含 A2 独立复用稿）。
+- 2026-12-27 在 Android 16（API 36）模拟器、390×844dp 下实测：`:core:test` 8/8，connected Compose UI 测试 12/12，`:app:lintDebug` 0 errors（9 条 warning 为锁定版本的升级提示及系统资源建议）。
 
-更细的分期和明确的非目标见 [产品范围](docs/00-product-scope.md)。
+## 怎么看四张定态稿
 
-## 文档目录
+- 启动即 A1 今天；A1 的「开始今日学习」进入带「下一个」的 A2 学习流上下文。底栏「阅读」进入 A3，「生词本」「我的」只显示中性占位页（页面名 + 待定稿）。
+- 「我的」→「演示入口」→ A1–A4 四个已评审状态；其中 A2 独立复用不带底部「下一个」，A4 由演示入口打开句子拆解 sheet。
+- 只实现 07 §4 写出的状态：A2 的四个页签会切换现有词条内容；A1 的秒杀名单/管理词书、A3 的排序、筛选、分页与文章行只呈现定稿外观，不跳转到未定稿结果。加载、空、失败、后页等稿外状态不冒充已定。
 
-| 文档 | 回答什么 |
-|---|---|
-| [00 · 产品范围与边界](docs/00-product-scope.md) | 为谁做什么、首版做哪些、哪些不做、不能破坏哪些产品语义 |
-| [01 · 技术架构与安全](docs/01-architecture.md) | 原生技术栈、分层、导航、网络、会话、时区、安全、错误模型 |
-| [02 · 统一学习流程](docs/02-study-flow.md) | 学习状态机、10 秒计时、操作编号、失败重试、完成态 |
-| [03 · 页面与交互规格](docs/03-screen-spec.md) | 每个页面的内容、入口、按钮、文案、空态和错误态 |
-| [04 · 接口映射](docs/04-api-map.md) | 页面用到哪些接口、字段、分页与严格的请求体边界 |
-| [05 · 测试验收与交付](docs/05-testing-delivery.md) | 如何验证、分几期、验收门槛、风险与回退 |
-| [06 · 待确认问题](docs/06-open-questions.md) | 需要 owner 拍板的事项与推荐默认 |
+## 代码入口
 
-建议评审顺序：先看 00 的范围，再看 02 的学习流程，然后按需要看 01、03、04，最后处理 06。
+- `app/src/main/java/com/retain/word/MainActivity.kt`：单 Activity 入口；`RetainWordApp.kt` / `AppContainer.kt`：Application、样例仓库与 TextToSpeech 的装配。
+- `app/src/main/java/com/retain/word/ui/`：`theme`、`components`、`today`、`word`、`read`、`reader`、`placeholder`、`previews`；`RetainApp.kt` 是类型安全导航，`RetainViewModels.kt` 管屏幕状态。
+- `app/src/main/java/com/retain/word/fixtures/SampleFixtures.kt`：只读本地演示数据，仅用于本轮骨架。
+- `core/src/main/kotlin/com/retain/word/core/`：`model`、`state`、`action`、`usecase`、`port`。
+- `app/src/androidTest/java/com/retain/word/ui/`：四屏、导航与窄屏 Compose UI 测试。
 
-## 评审状态
+## 文档
 
-这份稿子是 **待评审**，不是已确认决策。特别是 [06 · 待确认问题](docs/06-open-questions.md) 里的事项，需得到人的明确回答后才落实现；在评审通过前不写可执行代码。
+- [07 · 技术栈与首批界面骨架](docs/07-tech-stack.md)：本轮唯一实施口径（技术栈、模块边界、A1–A4 与验收）。
+- [00 · 产品边界与语义](docs/00-product-scope.md)：产品目标、不可违背的学习语义与术语。
+- [02 · 统一学习流程 v3](docs/02-study-flow.md) 与 [01 · 后续联调架构与安全基线](docs/01-architecture.md)：服务端联调时再看，本轮不启用。
+- 旧 03–06 已移除，不再作为依据；需要追溯旧文字可看 git 历史。07 §7 的后端联调与 KMP/iOS 入口须另行确认。
 
-改动文档前请保持一个原则：**设计写「做什么、为什么、如何验收」，不要把实现细节偷渡成既定事实。** 当前仓库没有构建文件，没有源码，也不能声称已经能安装或运行。
+本仓库与后端仓库、现行 Web 前端仓库保持分离；接口字段与格式的最终权威仍是后端的接口契约，本轮不引用它实现任何网络调用。

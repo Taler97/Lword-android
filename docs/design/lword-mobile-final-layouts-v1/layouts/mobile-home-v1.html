@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Retain 手机首页第一版灰度骨架：只画今天页的结构与操作位置。">
+  <title>今天 · 手机首页骨架 v1 · Retain</title>
+  <style>
+    :root {
+      --paper: #ffffff;
+      --wash: #f5f5f1;
+      --canvas: #e8e8e3;
+      --ink: #191917;
+      --muted: #62625a;
+      --faint: #8d8d83;
+      --line: #c8c8bc;
+      --line-strong: #74746a;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: "Aptos", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { appearance: none; border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+    svg { display: block; }
+    :where(a, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+    /* The only thing on the page: the Today phone skeleton. */
+    .stage { display: grid; min-height: 100vh; place-items: center; padding: 32px 24px; }
+    .phone {
+      width: 390px;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      min-height: 844px;
+      overflow: clip;
+      background: var(--paper);
+      border: 1px solid var(--line-strong);
+      border-radius: 30px;
+      box-shadow: 0 14px 38px rgba(25, 25, 22, .11);
+    }
+
+    /* ---------- Today screen ---------- */
+    .appbar, .content { padding-left: 20px; padding-right: 20px; }
+    .content { display: flex; flex: 1; flex-direction: column; padding-bottom: 12px; }
+    .micro { margin: 0; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .08em; line-height: 1.4; }
+    .arrow { width: 22px; height: 22px; flex: none; }
+    .chevron { width: 16px; height: 16px; flex: none; }
+
+    .appbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-top: 24px; padding-bottom: 18px; }
+    .brand { margin: 0 0 4px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .19em; }
+    .appbar h1 { margin: 0; font-size: 32px; line-height: 1; letter-spacing: -.035em; font-weight: 650; }
+    .today-date { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.4; text-align: right; font-variant-numeric: tabular-nums; }
+    .today-date strong { display: block; color: var(--ink); font-size: 14px; font-weight: 600; }
+
+    /* ---------- 02 · today plan ---------- */
+    .plan-card { margin-top: 12px; padding: 18px 18px 16px; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--paper); }
+    .plan-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .status { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.2; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+    .plan-main { display: flex; align-items: flex-end; gap: 14px; margin-top: 19px; }
+    .plan-number { margin: 0; font-size: 82px; line-height: .76; font-weight: 700; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
+    .plan-heading { min-width: 0; padding-bottom: 1px; }
+    .plan-heading h2 { margin: 0 0 5px; font-size: 22px; line-height: 1.25; letter-spacing: -.025em; font-weight: 650; }
+    .plan-heading p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .plan-progress { margin-top: 19px; }
+    .progress-label { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 11px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+    .progress-track { height: 5px; margin-top: 7px; overflow: hidden; border-radius: 99px; background: var(--line); }
+    .progress-track span { display: block; height: 100%; border-radius: inherit; background: var(--ink); }
+    .plan-primary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      min-height: 54px;
+      margin-top: 16px;
+      padding: 0 17px;
+      border-radius: 14px;
+      background: var(--ink);
+      color: var(--paper);
+      font-size: 16px;
+      font-weight: 650;
+      text-align: left;
+    }
+    .plan-hint { margin: 10px 2px 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .sublink {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      min-height: 58px;
+      margin-top: 17px;
+      padding-top: 13px;
+      border-top: 1px solid var(--line);
+      text-align: left;
+    }
+    .sublink-icon { display: grid; flex: none; width: 33px; height: 33px; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; }
+    .sublink-icon svg { width: 17px; height: 17px; }
+    .sublink-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 1px; }
+    .sublink-copy strong { font-size: 14px; line-height: 1.4; font-weight: 650; }
+    .sublink-copy small { color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .sublink-count { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+    /* ---------- 03 · record strip ---------- */
+    .support { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 12px; margin-top: 12px; align-items: stretch; }
+    .record { display: flex; min-width: 0; flex-direction: column; padding: 16px 14px 14px; border: 1px solid var(--line); border-radius: 16px; }
+    .record-label { margin: 0; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .05em; line-height: 1.4; }
+    .streak-figure { display: flex; align-items: baseline; gap: 5px; margin-top: 14px; }
+    .streak-figure strong { font-size: 44px; line-height: .9; font-weight: 650; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+    .streak-figure span { color: var(--muted); font-size: 11px; }
+    .streak-days { display: flex; gap: 3px; margin: 15px 0 12px; }
+    .streak-days i { display: block; flex: 1; height: 4px; border-radius: 99px; background: var(--line); }
+    .streak-days i.is-on { background: var(--ink); }
+    .record-foot { margin: auto 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .book-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+    .book-cover {
+      display: flex;
+      flex: none;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 46px;
+      height: 62px;
+      padding: 5px 6px;
+      border: 1px solid var(--ink);
+      border-radius: 2px 7px 7px 2px;
+      font-size: 6px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      line-height: 1;
+    }
+    .cover-lines { display: grid; gap: 3px; }
+    .cover-lines i { display: block; height: 1px; background: var(--ink); }
+    .cover-lines i:nth-child(2) { width: 68%; }
+    .book-title { margin: 0 0 3px; font-size: 15px; line-height: 1.3; letter-spacing: -.01em; font-weight: 650; }
+    .book-count { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+    .book-count strong { color: var(--ink); font-weight: 650; }
+    .book-progress { height: 4px; margin-top: 11px; overflow: hidden; border-radius: 99px; background: var(--line); }
+    .book-progress span { display: block; height: 100%; border-radius: inherit; background: var(--ink); }
+    .book-action { display: inline-flex; align-items: center; align-self: flex-start; gap: 3px; min-height: 44px; margin-top: 1px; font-size: 12px; font-weight: 600; }
+
+    /* ---------- 01 · weather window (layout slot only) ---------- */
+    .window {
+      position: relative;
+      display: flex;
+      flex: 1 1 0;
+      min-height: 44px;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #f7f7f2 0%, #efefe9 100%);
+    }
+    .window-head { position: relative; z-index: 2; display: flex; justify-content: space-between; gap: 12px; padding: 11px 14px 0; font-size: 11px; line-height: 1.4; }
+    .window-title { color: var(--ink); font-weight: 650; letter-spacing: .08em; }
+    .window-meta { color: var(--muted); }
+    .window-scene { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; }
+
+    /* ---------- Four-item tab bar ---------- */
+    .tabbar {
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+      display: grid;
+      flex: none;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      padding-bottom: max(6px, env(safe-area-inset-bottom, 0px));
+      background: var(--paper);
+      border-top: 1px solid var(--line);
+    }
+    .tab { position: relative; display: flex; min-width: 0; min-height: 56px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-size: 11px; line-height: 1.2; white-space: nowrap; }
+    .tab svg { width: 21px; height: 21px; }
+    .tab.is-current { color: var(--ink); font-weight: 700; }
+    .tab.is-current::before { content: ""; position: absolute; top: 0; left: 50%; width: 18px; height: 2px; margin-left: -9px; background: var(--ink); }
+    .tab.is-current svg { stroke-width: 2.2; }
+
+    @media (hover: hover) {
+      .plan-primary:hover { background: #000; }
+      .tab:hover { color: var(--ink); }
+      .book-action:hover { text-decoration: underline; text-underline-offset: 4px; }
+    }
+
+    /* On a desktop viewport this is a standalone phone artboard, not a page-style tab bar. */
+    @media (min-width: 721px) { .tabbar { position: static; } }
+
+    @media (max-width: 720px) {
+      body { background: var(--paper); }
+      .stage { display: block; min-height: 100vh; min-height: 100svh; padding: 0; }
+      .phone { width: 100%; max-width: none; min-height: 100vh; min-height: 100svh; border: 0; border-radius: 0; box-shadow: none; }
+    }
+
+    @media (max-width: 360px) {
+      .appbar, .content { padding-left: 16px; padding-right: 16px; }
+      .plan-card { padding: 16px 15px 14px; }
+      .plan-main { gap: 10px; }
+      .plan-number { font-size: 68px; }
+      .plan-heading h2 { font-size: 20px; }
+      .record { padding: 14px 12px 12px; }
+      .book-row { gap: 8px; }
+      .book-cover { width: 40px; height: 56px; padding: 4px; }
+      .book-title { font-size: 14px; }
+    }
+
+    /* Height-aware pass: keep the whole 今天 screen above the fold on shorter phones. */
+    @media (max-width: 720px) and (max-height: 820px) {
+      .appbar { padding-top: 16px; padding-bottom: 12px; }
+      .plan-card { margin-top: 8px; padding-top: 14px; padding-bottom: 12px; }
+      .plan-main { margin-top: 12px; }
+      .plan-number { font-size: 72px; }
+      .plan-progress { margin-top: 12px; }
+      .progress-track { margin-top: 4px; }
+      .plan-primary { margin-top: 12px; }
+      .plan-hint { margin-top: 6px; line-height: 1.45; }
+      .sublink { margin-top: 10px; min-height: 50px; padding-top: 7px; }
+      .support { margin-top: 8px; }
+      .record { padding: 12px 12px 10px; }
+      .book-row { margin-top: 8px; gap: 8px; }
+      .book-cover { width: 42px; height: 56px; }
+      .book-progress { margin-top: 8px; }
+    }
+
+    /* Extra-short phones: tighten type and rhythm, never touch-target size below 44px. */
+    @media (max-width: 720px) and (max-height: 700px) {
+      .appbar { padding-top: 12px; padding-bottom: 8px; }
+      .appbar h1 { font-size: 28px; }
+      .content { padding-bottom: 12px; }
+      .plan-card { margin-top: 6px; padding: 10px 12px 8px; }
+      .plan-main { gap: 8px; margin-top: 8px; }
+      .plan-number { font-size: 60px; }
+      .plan-heading h2 { margin-bottom: 3px; font-size: 18px; line-height: 1.2; }
+      .plan-heading p { font-size: 11px; line-height: 1.35; }
+      .plan-progress { margin-top: 8px; }
+      .plan-primary { min-height: 48px; margin-top: 8px; }
+      .plan-hint { margin-top: 4px; font-size: 11px; line-height: 1.4; }
+      .sublink { min-height: 44px; margin-top: 6px; padding-top: 4px; gap: 8px; }
+      .support { margin-top: 6px; }
+      .record { padding-top: 10px; padding-bottom: 8px; }
+      .book-row { margin-top: 6px; }
+      .book-cover { width: 38px; height: 50px; padding: 3px; }
+      .book-progress { margin-top: 6px; }
+    }
+
+    /* Pocket-height phones (e.g. 320x568): trim rhythm once more so the window still gets a strip of its own. */
+    @media (max-width: 720px) and (max-height: 620px) {
+      .appbar { padding-top: 8px; padding-bottom: 6px; }
+      .brand { margin-bottom: 2px; }
+      .appbar h1 { font-size: 26px; }
+      .plan-card { margin-top: 6px; padding: 8px 12px 6px; }
+      .plan-main { margin-top: 6px; }
+      .plan-number { font-size: 54px; }
+      .plan-heading h2 { font-size: 17px; }
+      .plan-heading p { line-height: 1.3; }
+      .plan-progress { margin-top: 6px; }
+      .plan-primary { margin-top: 6px; }
+      .plan-hint { margin-top: 3px; line-height: 1.3; }
+      .sublink { margin-top: 4px; }
+      .support { margin-top: 6px; }
+      .record { padding-top: 8px; padding-bottom: 4px; }
+      .streak-figure { margin-top: 10px; }
+      .streak-days { margin-top: 10px; margin-bottom: 8px; }
+      .book-row { margin-top: 5px; }
+      .book-cover { width: 34px; height: 46px; padding: 3px; }
+      .book-progress { margin-top: 4px; }
+      .book-action { margin-top: 0; }
+    }
+  </style>
+</head>
+<body>
+  <!-- v1 · 2026-12-25；12-26 修订。只画今天页，未接入任何交互或路由。 -->
+  <main class="stage">
+    <section class="phone" aria-label="手机屏幕：今天首页的布局草案">
+      <header class="appbar">
+        <div>
+          <p class="brand">RETAIN</p>
+          <h1>今天</h1>
+        </div>
+        <p class="today-date"><strong>12 月 25 日</strong><span>星期五</span></p>
+      </header>
+
+      <div class="content">
+        <!-- 窗户只占天气图层的排版位；地址、天气数据、状态与动效均未接入。 -->
+        <div class="window" id="weather-window" role="img" data-weather-source="address" aria-label="窗外天气占位：按当前地址显示，动效尚未接入">
+          <div class="window-head" aria-hidden="true">
+            <span class="window-title">窗外</span>
+            <span class="window-meta">按当前地址</span>
+          </div>
+          <svg class="window-scene" viewBox="0 0 350 104" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <circle cx="277" cy="48" r="19" fill="#deded4"/>
+            <path d="M0 83c41-14 77-16 111-7 29 7 54 8 86 -1 46-13 96-12 153 3v26H0z" fill="#e7e7de"/>
+            <path d="M0 96c61-10 110-2 164 3 64 7 121-11 186-6v11H0z" fill="#d2d3c7"/>
+          </svg>
+        </div>
+
+        <section class="plan-card" aria-labelledby="plan-heading">
+          <div class="plan-top">
+            <p class="micro">今日计划</p>
+            <p class="status"><span class="status-dot" aria-hidden="true"></span>待开始</p>
+          </div>
+          <div class="plan-main">
+            <p class="plan-number">20</p>
+            <div class="plan-heading">
+              <h2 id="plan-heading">个词，等你开始</h2>
+              <p>开始后安排今天的词表，当天固定。</p>
+            </div>
+          </div>
+          <div class="plan-progress">
+            <div class="progress-label"><span>今日进度</span><span>0 / 20</span></div>
+            <div class="progress-track" role="progressbar" aria-label="今日学习进度" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span style="width:0%"></span></div>
+          </div>
+          <a class="plan-primary" href="#study">
+            <span>开始今日学习</span>
+            <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <p class="plan-hint">点选「秒了」「不认识」「认识」后先看词条详情，再进入下一个。</p>
+          <a class="sublink" href="#quick-known">
+            <span class="sublink-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span>
+            <span class="sublink-copy"><strong>秒杀名单</strong><small>已秒了的词会留在这里</small></span>
+            <span class="sublink-count">12 个</span>
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </a>
+        </section>
+
+        <section class="support" aria-label="学习记录">
+          <article class="record streak" aria-labelledby="streak-label">
+            <h2 class="record-label" id="streak-label">连续学习</h2>
+            <div class="streak-figure"><strong>7</strong><span>天连续</span></div>
+            <div class="streak-days" aria-hidden="true"><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i></div>
+            <p class="record-foot">最长 12 天 · 今天还没学习</p>
+          </article>
+
+          <article class="record book" aria-labelledby="book-label">
+            <h2 class="record-label" id="book-label">正在读的词书</h2>
+            <div class="book-row">
+              <div class="book-cover" aria-hidden="true">
+                <span>BOOK</span>
+                <span class="cover-lines"><i></i><i></i><i></i></span>
+                <span>01</span>
+              </div>
+              <div class="book-info">
+                <h3 class="book-title">四级核心词汇</h3>
+                <p class="book-count"><strong>126</strong> / 800 词 · 16%</p>
+              </div>
+            </div>
+            <div class="book-progress" role="progressbar" aria-label="正在读的词书学习进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="16"><span style="width:16%"></span></div>
+            <a class="book-action" href="#books">管理词书 <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+          </article>
+        </section>
+
+      </div>
+
+      <nav class="tabbar" aria-label="主导航">
+        <a class="tab is-current" href="mobile-home-v1.html" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+          <span>今天</span>
+        </a>
+        <a class="tab" href="mobile-read-v1.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+          <span>阅读</span>
+        </a>
+        <a class="tab" href="#notebook">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4z"/><path d="M9 8h6"/></svg>
+          <span>生词本</span>
+        </a>
+        <a class="tab" href="mobile-me-v1.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          <span>我的</span>
+        </a>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>
